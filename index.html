@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-dev.03</title>
+<title>HANGAR 78 Analytics Tracker — G.05-dev.03-r2</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
@@ -301,7 +301,7 @@
 <script src="./g05-analytics.js"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-dev.03";
+const APP_VERSION = "G.05-dev.03-r2";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -315,6 +315,8 @@ const STORAGE_KEY = "hangar78-g05-dev-pulls-v1";
 const LIFETIME_KEY = "hangar78-g05-dev-lifetime-v1";
 const RECENT28_KEY = "hangar78-g05-dev-recent28-v1";
 const QUARTER_PLANS_KEY = "hangar78-g05-dev-quarterplans-v1";
+const BUNDLE_KEY = "hangar78-g05-dev-bundle-v2";
+const DERIVED_METRICS_APPROVED = false;
 
 let state = {
   pulls: [],
@@ -330,25 +332,28 @@ let state = {
   gisLoaded: false,
   tokenClient: null,
   accessToken: null,
+  sessionEpoch:0,
+  busy:false,
 };
 
 // ================= STORAGE =================
 function scopedKey(base) { return H78G05.key(base,state.channelInfo?.id); }
-function loadLocalData() {
-  const read = (base,fallback) => { try { const raw=localStorage.getItem(scopedKey(base)); return raw?JSON.parse(raw):fallback; } catch(e) { return fallback; } };
-  const id=state.channelInfo?.id;
-  const pulls=read(STORAGE_KEY,[]);
-  state.pulls=Array.isArray(pulls)?pulls.filter(p=>H78G05.validPull(p,id)):[];
-  const lt=read(LIFETIME_KEY,null), recent=read(RECENT28_KEY,null);
-  state.lifetime=H78G05.validPull(lt,id)?lt:null;
-  state.recent28=H78G05.validPull(recent,id)?recent:null;
-  state.quarterPlans=read(QUARTER_PLANS_KEY,{});
+function sessionActive(epoch,id) { return state.isSignedIn&&state.sessionEpoch===epoch&&(!id||state.channelInfo?.id===id); }
+function requireSession(epoch,id){if(!sessionActive(epoch,id))throw Error('Channel session changed; discard response');}
+function loadLocalData(){
+  try{const raw=localStorage.getItem(scopedKey(BUNDLE_KEY));if(raw)Object.assign(state,H78G05.sanitizeBackup(JSON.parse(raw),state.channelInfo.id));}
+  catch(e){setFetchStatus('err','Invalid development records; refresh or restore a valid backup.');}
 }
-function saveScoped(base,data) { try { localStorage.setItem(scopedKey(base),JSON.stringify(data)); } catch(e) { setFetchStatus('err','Could not save locally: '+e.message); } }
-function savePulls() { saveScoped(STORAGE_KEY,state.pulls); }
-function saveLifetime() { saveScoped(LIFETIME_KEY,state.lifetime); }
-function saveRecent28() { saveScoped(RECENT28_KEY,state.recent28); }
-function saveQuarterPlans() { saveScoped(QUARTER_PLANS_KEY,state.quarterPlans); }
+function saveBundle(next=state){const b=H78G05.backup({...next,channelInfo:state.channelInfo});localStorage.setItem(scopedKey(BUNDLE_KEY),JSON.stringify(b));}
+function savePulls(){saveBundle();}
+function saveLifetime(){saveBundle();}
+function saveRecent28(){saveBundle();}
+function saveQuarterPlans(){try{saveBundle();}catch(e){setFetchStatus('err','Could not save development plan.');}}
+function deleteDevelopmentData(){
+ if(!state.channelInfo||!confirm('Delete all local G.05 data for this channel? G.04 is unaffected.'))return;
+ for(const base of [BUNDLE_KEY,STORAGE_KEY,LIFETIME_KEY,RECENT28_KEY,QUARTER_PLANS_KEY])localStorage.removeItem(scopedKey(base));
+ handleSignOut(false);
+}
 
 // ================= INIT =================
 window.onload = function() {
@@ -386,11 +391,15 @@ function initGis() {
       state.tokenClient = google.accounts.oauth2.initTokenClient({
         client_id: CLIENT_ID, scope: SCOPES,
         callback: (resp) => {
-          if (resp.error) { setSigninStatus('err', 'Sign-in failed: ' + resp.error); return; }
+          if (resp.error) { state.signInPending=false;setSigninStatus('err','Sign-in failed: '+resp.error);return; }
+          if(!state.signInPending)return;
+          state.signInPending=false;
+          if(!resp.access_token){setSigninStatus('err','No access token received');return;}
+          state.sessionEpoch++;
           state.accessToken = resp.access_token;
           state.isSignedIn = true;
           gapi.client.setToken({ access_token: resp.access_token });
-          onSignedIn();
+          onSignedIn(state.sessionEpoch);
         },
       });
       state.gisLoaded = true;
@@ -421,21 +430,26 @@ function updateSignInButton() {
 }
 function handleSignIn() {
   if (!state.tokenClient) { setSigninStatus('err','Google Sign-In is still loading — try again in a moment.'); return; }
-  state.tokenClient.requestAccessToken({ prompt: 'consent' });
+  if(state.signInPending||state.isSignedIn)return;
+  state.signInPending=true;
+  try{state.tokenClient.requestAccessToken({prompt:'consent'});}catch(e){state.signInPending=false;setSigninStatus('err','Sign-in could not start');}
 }
-function handleSignOut() {
-  if (state.accessToken) google.accounts.oauth2.revoke(state.accessToken, () => {});
+function handleSignOut(revoke=true) {
+  state.sessionEpoch++;state.signInPending=false;state.busy=false;
+  if(revoke&&state.accessToken)google.accounts.oauth2.revoke(state.accessToken,()=>{});
   state.accessToken = null; state.isSignedIn = false; state.channelInfo = null;
   gapi.client.setToken(null);
-  state.pulls=[]; state.lifetime=null; state.recent28=null; state.quarterPlans={};
+  state.pulls=[]; state.lifetime=null; state.recent28=null; state.quarterPlans={};state.competitorResult=null;state.selectedQuarter=null;
+  for(const id of ['dashboardArea','lifetimeArea','lifetimeExtras','compareResults','fetchStatus','compareStatus']){const el=document.getElementById(id);if(el){el.innerHTML='';el.textContent='';}}
   document.getElementById('signinCard').style.display = 'block';
   document.getElementById('appContent').style.display = 'none';
   render();
 }
-async function onSignedIn() {
+async function onSignedIn(epoch) {
   setSigninStatus('info', 'Signed in — fetching channel info…');
   try {
-    const info = await getChannelInfo();
+    const info=await getChannelInfo();
+    requireSession(epoch);
     if (!H78G05.channelOK(info.id)) throw Error('Invalid channel identity');
     state.channelInfo = info;
     loadLocalData();
@@ -444,41 +458,30 @@ async function onSignedIn() {
     setSigninStatus(null, '');
     render();
     if (!state.lifetime) refreshLifetime();
-  } catch(e) { setSigninStatus('err', 'Signed in, but could not fetch channel info: ' + (e?.result?.error?.message || e.message)); }
+  } catch(e) {if(sessionActive(epoch)){handleSignOut(false);setSigninStatus('err','Could not verify channel identity; sign in again.');}}
 }
 function setSigninStatus(type, msg) {
   const el = document.getElementById('signinStatus');
   if (!msg) { el.innerHTML = ''; return; }
-  el.innerHTML = `<span class="${type==='err'?'err':type==='info'?'info':'ok'}">${type==='info'?'<span class="spinner"></span> ':''}${msg}</span>`;
+  el.innerHTML = `<span class="${type==='err'?'err':type==='info'?'info':'ok'}">${type==='info'?'<span class="spinner"></span> ':''}${H78G05.escapeHTML(msg)}</span>`;
 }
 
 // ================= API WRAPPERS =================
-async function apiCallWithRetry(fn, retriesLeft = 3) {
-  try { return await fn(); }
-  catch(e) {
-    if (e?.status === 401 && state.tokenClient) {
-      return new Promise((resolve, reject) => {
-        state.tokenClient.callback = (resp) => {
-          if (resp.error) { reject(e); return; }
-          state.accessToken = resp.access_token;
-          gapi.client.setToken({ access_token: resp.access_token });
-          fn().then(resolve).catch(reject);
-        };
-        state.tokenClient.requestAccessToken({ prompt: '' });
-      });
-    }
-    if ((e?.status === 500 || e?.status === 503) && retriesLeft > 0) {
-      const delay = (4 - retriesLeft) * 700 + 500;
-      await new Promise(res => setTimeout(res, delay));
-      return apiCallWithRetry(fn, retriesLeft - 1);
-    }
-    throw e;
-  }
+async function apiCallWithRetry(fn,retriesLeft=3,epoch=state.sessionEpoch){
+ requireSession(epoch);
+ try{const result=await fn();requireSession(epoch);return result;}
+ catch(e){
+  if(!sessionActive(epoch))throw Error('Channel session changed; discard response');
+  if(e?.status===401||e?.result?.error?.code===401){handleSignOut(false);setSigninStatus('err','Session expired. Sign in again.');throw Error('Session expired');}
+  if([500,503].includes(e?.status)&&retriesLeft>0){await new Promise(r=>setTimeout(r,(4-retriesLeft)*700+500));requireSession(epoch);return apiCallWithRetry(fn,retriesLeft-1,epoch);}
+  throw e;
+ }
 }
 
 async function getChannelInfo() {
   return apiCallWithRetry(async () => {
     const res = await gapi.client.youtube.channels.list({ part: 'snippet,statistics,contentDetails', mine: true });
+    if(res.result.items?.length!==1)throw Error('Expected exactly one authenticated channel');
     const ch = res.result.items[0];
     return {
       id: ch.id, title: ch.snippet.title, thumbnail: ch.snippet.thumbnails?.default?.url,
@@ -492,7 +495,9 @@ async function getChannelInfo() {
 
 async function queryAnalytics(params) {
   return apiCallWithRetry(async () => {
-    const res = await gapi.client.youtubeAnalytics.reports.query(params);
+    const id=state.channelInfo?.id;
+    if(!H78G05.channelOK(id))throw Error('Channel identity unavailable');
+    const res=await gapi.client.youtubeAnalytics.reports.query({...params,ids:'channel=='+id});
     return res.result;
   });
 }
@@ -531,7 +536,7 @@ async function fetchTrafficSources(start, end) {
   const rows = rowsToObjects(rep);
   const totalViews = rows.reduce((a,r) => a + (r.views||0), 0);
   return rows.map(r => ({
-    name: trafficLabel(r.insightTrafficSourceType), views: r.views, watchTimeHours: r.estimatedMinutesWatched/60,
+    name: trafficLabel(r.insightTrafficSourceType), views: r.views, watchTimeHours: r.estimatedMinutesWatched==null?null:r.estimatedMinutesWatched/60,
     pctViews: totalViews ? (r.views/totalViews)*100 : 0,
   })).sort((a,b) => b.views - a.views);
 }
@@ -575,7 +580,7 @@ async function fetchGeography(start, end) {
   const rows = rowsToObjects(rep);
   const totalViews = rows.reduce((a,r) => a + (r.views||0), 0);
   return rows.map(r => ({
-    code: r.country, ...countryInfo(r.country), views: r.views, watchTimeHours: r.estimatedMinutesWatched/60,
+    code: r.country, ...countryInfo(r.country), views: r.views, watchTimeHours: r.estimatedMinutesWatched==null?null:r.estimatedMinutesWatched/60,
     pctViews: totalViews ? (r.views/totalViews)*100 : 0,
   })).sort((a,b) => b.views - a.views);
 }
@@ -622,14 +627,14 @@ async function fetchPeriodTotals(start, end) {
     avgViewDurationSec: row.averageViewDuration ?? null,
     subscribersGained: row.subscribersGained ?? null, subscribersLost: row.subscribersLost ?? null,
     subscribers: (row.subscribersGained != null && row.subscribersLost != null) ? row.subscribersGained - row.subscribersLost : null,
-    likes: row.likes ?? null, engagementRate: (row.likes != null && row.views) ? (row.likes/row.views)*100 : null,
+    likes: row.likes ?? null, engagementRate: DERIVED_METRICS_APPROVED&&row.likes!=null&&row.views?(row.likes/row.views)*100:null,
     ctr: null, thumbnailImpressions: null, stayedToWatchPct: null, newViewers: null, returningViewers: null,
   };
 }
 
 async function fetchDailySeries(start, end) {
   const rep = await queryAnalytics({ ids: 'channel==MINE', startDate: start, endDate: end, metrics: 'views,engagedViews,estimatedMinutesWatched', dimensions: 'day', sort: 'day' });
-  return rowsToObjects(rep).map(r => ({ date: r.day, views: r.views, engagedViews: r.engagedViews, watchTimeHours: r.estimatedMinutesWatched/60 }));
+  return rowsToObjects(rep).map(r => ({ date: r.day, views: r.views, engagedViews: r.engagedViews, watchTimeHours: r.estimatedMinutesWatched==null?null:r.estimatedMinutesWatched/60 }));
 }
 
 async function fetchTopVideosWithSplit(start,end) {
@@ -644,9 +649,12 @@ async function fetchTopVideosWithSplit(start,end) {
 }
 async function fetchContentTypes(start,end) {
   // Separate channel-wide report, not sums of the ranked top-video sample.
-  const rows=[]; const seen=new Set();
+  start=start<'2019-01-01'?'2019-01-01':start;
+  if(start>end)return {};
+  const epoch=state.sessionEpoch,id=state.channelInfo?.id,rows=[];const seen=new Set();
   for(let i=0;i<100;i++) {
     const rep=await queryAnalytics({ids:'channel==MINE',startDate:start,endDate:end,dimensions:'day,creatorContentType',metrics:'views,engagedViews,estimatedMinutesWatched,subscribersGained,subscribersLost,likes',sort:'day,creatorContentType',maxResults:200,startIndex:i*200+1});
+    requireSession(epoch,id);
     const page=rowsToObjects(rep);
     for(const row of page){const key=row.day+'|'+row.creatorContentType;if(seen.has(key))throw Error('Duplicate content report row');seen.add(key);rows.push(row);}
     if(page.length<200) return H78G05.classifyRows(rows);
@@ -661,37 +669,40 @@ async function refreshSubscriberCount() {
     state.channelInfo = info; // refresh only within authenticated channel
     return info.subscriberCount;
   } catch(e) {
-    console.error('Could not refresh subscriber count, using last known value:', e);
-    return state.channelInfo?.subscriberCount ?? null;
+    throw Error('Could not verify current channel and subscriber count');
   }
 }
 
 async function fetchAndBuildPull(start,end,label) {
-  const channelId=state.channelInfo?.id;
+  const epoch=state.sessionEpoch,channelId=state.channelInfo?.id;
   if(!H78G05.channelOK(channelId)||!H78G05.validRange({start,end}))throw Error('Invalid channel or date range');
   const subscriberCount=await refreshSubscriberCount();
+  requireSession(epoch,channelId);
   const optional=async fn=>{try {return {value:await fn(),status:'ok'};}catch(e){console.error('Optional analytics report failed',e);return {value:null,status:'failed'};}};
   const [totals,dailySeries,videoData,traffic,geo,content]=await Promise.all([
     fetchPeriodTotals(start,end),fetchDailySeries(start,end),optional(()=>fetchTopVideosWithSplit(start,end)),
     optional(()=>fetchTrafficSources(start,end)),optional(()=>fetchGeography(start,end)),optional(()=>fetchContentTypes(start,end))
   ]);
-  if(channelId!==state.channelInfo?.id||!state.isSignedIn)throw Error('Channel session changed; discard report');
+  requireSession(epoch,channelId);
   const subsOverride=document.getElementById('subsOverrideInput')?.value;
   const manual=subsOverride!==''&&subsOverride!=null&&Number.isInteger(Number(subsOverride))&&Number(subsOverride)>=0;
   totals.totalSubscribers=manual?Number(subsOverride):subscriberCount;
   const types=content.value;
   const points=dailySeries.map(d=>({date:d.date,value:d.views??null}));
-  return {
+  const pull={
     id:'pull_'+Date.now()+'_'+crypto.randomUUID(),channelId,label:String(label||start+' to '+end).slice(0,300),savedAt:new Date().toISOString(),range:{start,end},
     totals,videos:videoData.value?.videos||[],contentTypes:types,liveTotals:H78G05.displayContent(types?.LIVE_STREAM),shortTotals:H78G05.displayContent(types?.SHORTS),uploadTotals:H78G05.displayContent(types?.VIDEO_ON_DEMAND),otherTotals:null,
     dailySeries:{metricName:'views',points},watchTimeDailySeries:dailySeries.map(d=>({date:d.date,value:d.watchTimeHours??null})),
     trafficSources:traffic.value,geography:geo.value,freshness:H78G05.freshness(points,end),
     quality:{traffic:traffic.status,geography:geo.status,contentTypes:content.status,topVideos:videoData.status,topVideoLimit:25,geographyLimit:50,contentTypeCoverage:start<'2019-01-01'?'partial-before-2019':'reported-rows-only',subscriberSource:manual?'owner-override':'YouTube Data API (may be rounded)',eligibility:'not retrieved'}
   };
+  return H78G05.sanitizePull(pull,channelId);
 }
 
 // ================= RETRY-ONLY TRAFFIC/GEO =================
 async function retryTrafficAndGeo(targetKind) {
+  if(state.busy||!state.channelInfo)return;
+  const epoch=state.sessionEpoch,id=state.channelInfo.id;state.busy=true;
   const btnId = targetKind === 'lifetime' ? 'retryLtBtn' : 'retry28Btn';
   const btn = document.getElementById(btnId);
   if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Retrying…'; }
@@ -703,14 +714,16 @@ async function retryTrafficAndGeo(targetKind) {
       fetchTrafficSources(range.start, range.end).catch(e => { console.error(e); return null; }),
       fetchGeography(range.start, range.end).catch(e => { console.error(e); return null; }),
     ]);
-    if (target.channelId!==state.channelInfo?.id||!state.isSignedIn) return;
+    requireSession(epoch,id);
+    if(target!==(targetKind==='lifetime'?state.lifetime:state.recent28))return;
     if (trafficSources!==null) {target.trafficSources=trafficSources;target.quality.traffic='ok';}
     if (geography!==null) {target.geography=geography;target.quality.geography='ok';}
     if (targetKind === 'lifetime') saveLifetime(); else saveRecent28();
     if (!trafficSources && !geography) setFetchStatus('err', 'Retry failed again — Google\'s API may still be having issues. Try again in a few minutes.');
     else setFetchStatus('ok', 'Traffic Sources / Geography refreshed successfully.');
     render();
-  } finally {
+  }catch(e){if(sessionActive(epoch,id))setFetchStatus('err','Report retry failed.');}finally{
+    if(sessionActive(epoch,id))state.busy=false;
     if (btn) { btn.disabled = false; btn.textContent = '🔁 Retry Traffic/Geo Only'; }
   }
 }
@@ -725,31 +738,35 @@ function selectFetchMode(mode) {
 }
 
 async function fetchAndSavePull() {
-  const btn = document.getElementById('fetchBtn');
+  if(state.busy||!state.channelInfo)return;
+  const epoch=state.sessionEpoch,id=state.channelInfo.id;
+  const btn=document.getElementById('fetchBtn');
   const range = computeRangeForMode(state.fetchMode);
   if (!H78G05.validRange(range)) { setFetchStatus('err','Pick a valid completed Pacific-time date range.'); return; }
-  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Fetching…';
+  state.busy=true;btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Fetching…';
   setFetchStatus('info', `Fetching ${range.label}…`);
   try {
     const label = document.getElementById('pullLabelInput').value || range.label;
     const pull = await fetchAndBuildPull(range.start, range.end, label);
-    state.pulls.push(pull); state.pulls.sort((a,b) => a.savedAt.localeCompare(b.savedAt));
-    savePulls();
+    requireSession(epoch,id);
+    const pulls=[...state.pulls,pull].sort((a,b)=>a.savedAt.localeCompare(b.savedAt));saveBundle({...state,pulls});state.pulls=pulls;
     setFetchStatus('ok', `Snapshot saved: ${label}`);
     document.getElementById('subsOverrideInput').value = '';
     render();
-  } catch(e) { setFetchStatus('err', 'Fetch failed: ' + (e?.result?.error?.message || e.message)); }
-  finally { btn.disabled = false; btn.textContent = 'Fetch & Save Snapshot'; }
+  } catch(e) { if(sessionActive(epoch,id))setFetchStatus('err', 'Fetch failed: ' + (e?.result?.error?.message || e.message)); }
+  finally {if(sessionActive(epoch,id))state.busy=false;btn.disabled=false;btn.textContent='Fetch & Save Snapshot';}
 }
 
 function setFetchStatus(type, msg) {
   const el = document.getElementById('fetchStatus');
   if (!msg) { el.innerHTML=''; return; }
-  el.innerHTML = `<span class="${type==='err'?'err':type==='info'?'info':'ok'}">${type==='info'?'<span class="spinner"></span> ':''}${msg}</span>`;
+  el.innerHTML = `<span class="${type==='err'?'err':type==='info'?'info':'ok'}">${type==='info'?'<span class="spinner"></span> ':''}${H78G05.escapeHTML(msg)}</span>`;
 }
 
 // ================= LIFETIME =================
 async function refreshLifetime() {
+  if(state.busy||!state.channelInfo)return;
+  const epoch=state.sessionEpoch,id=state.channelInfo.id;state.busy=true;
   const btn = document.getElementById('refreshLifetimeBtn');
   if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Refreshing…'; }
   try {
@@ -759,12 +776,12 @@ async function refreshLifetime() {
       fetchAndBuildPull(ltRange.start, ltRange.end, 'Lifetime'),
       fetchAndBuildPull(recentRange.start, recentRange.end, 'Last 28 Days'),
     ]);
-    state.lifetime = { ...ltPull, rangeLabel: `${ltRange.start} → ${ltRange.end}`, daysCovered: ltPull.dailySeries.points.length };
-    state.recent28 = recentPull;
-    saveLifetime(); saveRecent28();
+    requireSession(epoch,id);
+    const lifetime={...ltPull,rangeLabel:ltRange.start+' → '+ltRange.end,daysCovered:ltPull.dailySeries.points.length};
+    saveBundle({...state,lifetime,recent28:recentPull});state.lifetime=lifetime;state.recent28=recentPull;
     render();
-  } catch(e) { setFetchStatus('err', 'Lifetime refresh failed: ' + (e?.result?.error?.message || e.message)); }
-  finally { if (btn) { btn.disabled = false; btn.textContent = '🔄 Refresh from API'; } }
+  } catch(e) { if(sessionActive(epoch,id))setFetchStatus('err', 'Lifetime refresh failed: ' + (e?.result?.error?.message || e.message)); }
+  finally {if(sessionActive(epoch,id))state.busy=false;if(btn){btn.disabled=false;btn.textContent='🔄 Refresh from API';}}
 }
 
 // ================= COMPETITOR COMPARISON =================
@@ -835,6 +852,7 @@ function monthsSince(publishedAt) {
 }
 
 async function runCompetitorComparison() {
+  if(!DERIVED_METRICS_APPROVED){setCompareStatus('info','Competitor scoring held pending policy approval.');return;}
   const input = document.getElementById('competitorHandleInput').value.trim();
   if (!input) { setCompareStatus('err', 'Enter a channel @handle to compare.'); return; }
   if (!state.channelInfo) { setCompareStatus('err', 'Your channel info isn\'t loaded yet — sign in first.'); return; }
@@ -864,7 +882,7 @@ async function runCompetitorComparison() {
 function setCompareStatus(type, msg) {
   const el = document.getElementById('compareStatus');
   if (!msg) { el.innerHTML=''; return; }
-  el.innerHTML = `<span class="${type==='err'?'err':type==='info'?'info':'ok'}">${type==='info'?'<span class="spinner"></span> ':''}${msg}</span>`;
+  el.innerHTML = `<span class="${type==='err'?'err':type==='info'?'info':'ok'}">${type==='info'?'<span class="spinner"></span> ':''}${H78G05.escapeHTML(msg)}</span>`;
 }
 
 function resetCompetitorComparison() {
@@ -931,7 +949,7 @@ function channelAgeLabel(publishedAt) {
 // ================= SHARED HELPERS =================
 function fmt(n) {
   if (n === null || n === undefined) return '—';
-  if (typeof n !== 'number') return n;
+  if(typeof n!=='number'||!Number.isFinite(n))return '—';
   if (Math.abs(n) >= 1000) return n.toLocaleString();
   return n % 1 === 0 ? n.toString() : n.toFixed(2);
 }
@@ -944,10 +962,10 @@ function formatSeconds(sec) {
 }
 function fmtDelta(curr, prev) { if (curr==null || prev==null) return null; return curr - prev; }
 
-function deletePull(id) { state.pulls = state.pulls.filter(p => p.id !== id); savePulls(); render(); }
+function deletePull(id){if(state.busy)return;const pulls=state.pulls.filter(p=>p.id!==id);try{saveBundle({...state,pulls});state.pulls=pulls;render();}catch(e){setFetchStatus('err','Could not save deletion.');}}
 function openClearModal() { document.getElementById('clearModal').classList.add('show'); }
 function closeClearModal() { document.getElementById('clearModal').classList.remove('show'); }
-function clearAll() { state.pulls = []; savePulls(); closeClearModal(); render(); }
+function clearAll(){if(state.busy)return;try{saveBundle({...state,pulls:[]});state.pulls=[];closeClearModal();render();}catch(e){setFetchStatus('err','Could not save deletion.');}}
 
 function exportBackup() {
   let backup; try { backup=H78G05.backup(state); } catch(e) {setFetchStatus('err',e.message);return;}
@@ -957,19 +975,20 @@ function exportBackup() {
   document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
   setFetchStatus('ok','Backup downloaded.');
 }
-function importBackupFile(file) {
-  const r = new FileReader();
-  r.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result);
-      if (!H78G05.validBackup(data,state.channelInfo?.id)) throw new Error('Invalid, legacy, or different-channel backup. No records changed.');
-      state.pulls = data.pulls; state.lifetime = data.lifetime || null; state.recent28 = data.recent28 || null; state.quarterPlans = data.quarterPlans || {};
-      savePulls(); saveLifetime(); saveRecent28(); saveQuarterPlans();
-      setFetchStatus('ok', `Restored ${data.pulls.length} snapshot(s).`);
-      render();
-    } catch(err) { setFetchStatus('err', 'Could not read backup: ' + err.message); }
-  };
-  r.readAsText(file);
+function importBackupFile(file){
+ if(state.busy||!state.channelInfo||!state.isSignedIn)return;
+ if(!file||file.size>10*1024*1024){setFetchStatus('err','Backup exceeds 10 MiB development limit.');return;}
+ const epoch=state.sessionEpoch,id=state.channelInfo.id;state.busy=true;
+ const r=new FileReader();
+ r.onerror=()=>{if(sessionActive(epoch,id)){state.busy=false;setFetchStatus('err','Could not read backup.');}};
+ r.onload=e=>{
+  try{requireSession(epoch,id);const next=H78G05.sanitizeBackup(JSON.parse(e.target.result),id);
+   if(!confirm('Replace G.05 local records for this channel?'))return;
+   saveBundle({...state,...next});Object.assign(state,next);setFetchStatus('ok','Restored '+next.pulls.length+' snapshot(s).');render();
+  }catch(err){if(sessionActive(epoch,id))setFetchStatus('err','Restore rejected: '+err.message);}
+  finally{if(sessionActive(epoch,id))state.busy=false;}
+ };
+ r.readAsText(file);
 }
 
 // ================= CHARTS =================
@@ -1000,7 +1019,7 @@ function svgLineChart(trendData) {
     svg += `<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#2ba640" stroke-width="2.5" stroke-dasharray="4,3"/>`;
     pts.forEach(p => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#2ba640"/>`);
   }
-  trendData.forEach((d,i) => { const x = padL + i*stepX; const anchor = i===0?'start':(i===trendData.length-1?'end':'middle'); svg += `<text x="${x}" y="${h-10}" text-anchor="${anchor}">${d.label.length>10?d.label.slice(0,10)+'…':d.label}</text>`; });
+  trendData.forEach((d,i) => { const x = padL + i*stepX; const anchor = i===0?'start':(i===trendData.length-1?'end':'middle'); svg += `<text x="${x}" y="${h-10}" text-anchor="${anchor}">${H78G05.escapeHTML(d.label.length>10?d.label.slice(0,10)+'…':d.label)}</text>`; });
   svg += `<text x="${padL}" y="14" fill="#ff6666" font-size="10">◀ Views/Engaged</text>`;
   if (subVals.length) svg += `<text x="${w-padR}" y="14" text-anchor="end" fill="#4caf50" font-size="10">Subscribers ▶</text>`;
   svg += `</svg>`;
@@ -1023,7 +1042,7 @@ function svgEngagedRatioChart(trendData) {
     svg += `<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#3ea6ff" stroke-width="2.5"/>`;
     pts.forEach((p) => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#3ea6ff"/>`);
   }
-  trendData.forEach((d,i) => { const x = padL + i*stepX; const anchor = i===0?'start':(i===trendData.length-1?'end':'middle'); svg += `<text x="${x}" y="${h-8}" text-anchor="${anchor}" fill="#6b93b5" font-size="10">${d.label.length>10?d.label.slice(0,10)+'…':d.label}</text>`; });
+  trendData.forEach((d,i) => { const x = padL + i*stepX; const anchor = i===0?'start':(i===trendData.length-1?'end':'middle'); svg += `<text x="${x}" y="${h-8}" text-anchor="${anchor}" fill="#6b93b5" font-size="10">${H78G05.escapeHTML(d.label.length>10?d.label.slice(0,10)+'…':d.label)}</text>`; });
   svg += `</svg>`;
   return svg;
 }
@@ -1112,6 +1131,7 @@ function gradeCardHtml(g) {
 }
 
 function renderGrades() {
+  if(!DERIVED_METRICS_APPROVED)return '<div class="card">Performance grades retained in source; disabled pending YouTube derived-metrics approval.</div>';
   const engagedGrade = { key:'engagedViews', ...computeMetricGrade('engagedViews','count') };
   const allGrades = ALL_GRADE_DEFS.map(d => ({ ...d, ...computeMetricGrade(d.key, d.type) }));
   const overall = computeOverallHealth([...allGrades, engagedGrade]);
@@ -1124,13 +1144,14 @@ function renderGrades() {
     group.defs.forEach(d => { html += gradeCardHtml({ ...d, ...computeMetricGrade(d.key, d.type) }); });
     html += '</div>';
   });
-  html += `<div class="not-available" style="margin-top:12px;">ℹ️ CTR, Thumbnail Impressions, Retention %, and New/Returning Viewer breakdowns are exclusive to YouTube Studio's UI and are not exposed via the public Analytics API — they're intentionally omitted here rather than faked.</div>`;
+  html += `<div class="not-available" style="margin-top:12px;">ℹ️ CTR, thumbnail impressions and new/returning viewers are not implemented here; selected retention reports are available through the Analytics API — they're intentionally omitted here rather than faked.</div>`;
   html += `<div class="grade-legend" style="margin-top:10px;"><span><b style="color:#22c55e;">A</b> Excellent</span><span><b style="color:#14b8a6;">B</b> Very Good</span><span><b style="color:#eab308;">C</b> Average</span><span><b style="color:#f97316;">D</b> Needs Improvement</span><span><b style="color:#ef4444;">F</b> Catastrophic</span></div>`;
   return html;
 }
 
 // ================= ENGAGED VIEWS SPOTLIGHT =================
 function renderEngagedViewsSpotlight() {
+  if(!DERIVED_METRICS_APPROVED)return '<div class="card">Engaged views remain in KPI and raw trend sections. Custom ratios and grades held pending policy approval.</div>';
   const grade = { key:'engagedViews', label:'Engaged Views', icon:'📡', type:'count', ...computeMetricGrade('engagedViews','count') };
   const trendData = state.pulls.map(p => ({
     label: p.label, views: p.totals?.views ?? null, engagedViews: p.totals?.engagedViews ?? null, subscribers: null,
@@ -1164,7 +1185,7 @@ function renderTrafficSourcesCard(pullA, pullB) {
     let html = `<div style="display:flex; flex-direction:column; gap:7px;">`;
     pull.trafficSources.slice(0,8).forEach(s => {
       const color = sourceColor(s.name);
-      html += `<div><div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:3px;"><span><span class="dot" style="background:${color};"></span> ${s.name}</span><span style="color:#aaa;">${s.pctViews.toFixed(1)}%</span></div><div style="background:#1f1f1f; border-radius:4px; height:7px; overflow:hidden;"><div style="background:${color}; height:100%; width:${Math.max(s.pctViews,1)}%;"></div></div></div>`;
+      html += `<div><div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:3px;"><span><span class="dot" style="background:${color};"></span> ${H78G05.escapeHTML(s.name)}</span><span style="color:#aaa;">${s.pctViews.toFixed(1)}%</span></div><div style="background:#1f1f1f; border-radius:4px; height:7px; overflow:hidden;"><div style="background:${color}; height:100%; width:${Math.max(s.pctViews,1)}%;"></div></div></div>`;
     });
     return html + `</div>`;
   }
@@ -1172,8 +1193,8 @@ function renderTrafficSourcesCard(pullA, pullB) {
     <div class="sectiontitle">🧭 Traffic Sources — Lifetime vs. Last 28 Days</div>
     <div style="font-size:11px; color:#888; margin-bottom:12px;">Compare your all-time discovery mix against what's happening right now.</div>
     <div class="split-grid" style="grid-template-columns:1fr 1fr;">
-      <div class="split-col total"><div class="sctitle">🏆 Lifetime (${pullA?.label||'—'})</div>${renderList(pullA)}</div>
-      <div class="split-col live" style="border-top-color:#3ea6ff;"><div class="sctitle" style="color:#3ea6ff;">📅 Last 28 Days${pullB?` (${pullB.label})`:''}</div>${renderList(pullB)}</div>
+      <div class="split-col total"><div class="sctitle">🏆 Lifetime (${H78G05.escapeHTML(pullA?.label||'—')})</div>${renderList(pullA)}</div>
+      <div class="split-col live" style="border-top-color:#3ea6ff;"><div class="sctitle" style="color:#3ea6ff;">📅 Last 28 Days${pullB?` (${H78G05.escapeHTML(pullB.label)})`:''}</div>${renderList(pullB)}</div>
     </div>
   </div>`;
 }
@@ -1206,9 +1227,9 @@ function svgWorldMap(countries) {
     const [x,y] = project(c.lat, c.lon);
     const pct = (c.views/maxViews)*100, r = 5 + (c.views/maxViews)*18, color = heatColor(pct);
     svg += `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity="0.35"/>`;
-    svg += `<circle cx="${x}" cy="${y}" r="${Math.max(r*0.4,4)}" fill="${color}" stroke="#0a0a0a" stroke-width="1.5"><title>${c.flag} ${c.name}: ${fmt(c.views)} views (${c.pctViews.toFixed(1)}%)</title></circle>`;
+    svg += `<circle cx="${x}" cy="${y}" r="${Math.max(r*0.4,4)}" fill="${color}" stroke="#0a0a0a" stroke-width="1.5"><title>${H78G05.escapeHTML(c.flag)} ${H78G05.escapeHTML(c.name)}: ${fmt(c.views)} views (${c.pctViews.toFixed(1)}%)</title></circle>`;
   });
-  known.slice(0,8).forEach(c => { const [x,y] = project(c.lat, c.lon); svg += `<text x="${x}" y="${y-10}" text-anchor="middle" fill="#ddd" font-size="10" font-weight="600">${c.flag} ${c.code}</text>`; });
+  known.slice(0,8).forEach(c => { const [x,y] = project(c.lat, c.lon); svg += `<text x="${x}" y="${y-10}" text-anchor="middle" fill="#ddd" font-size="10" font-weight="600">${H78G05.escapeHTML(c.flag)} ${H78G05.escapeHTML(c.code)}</text>`; });
   svg += `</g>`;
   svg += `<rect x="${pad}" y="${pad}" width="${w-pad*2}" height="${h-pad*2}" fill="none" stroke="#2a3f5c" stroke-width="1"/>`;
   svg += `<text x="${pad+6}" y="${pad+16}" fill="#4a6a8a" font-size="11">${worldMapPathsCache ? '🌍 Real world map (Natural Earth 110m)' : '🌍 Loading real map…'}</text>`;
@@ -1228,13 +1249,13 @@ function renderGeographyCard(pullA, pullB) {
     let html = `<div style="display:flex; flex-direction:column; gap:6px;">`;
     geo.slice(0,10).forEach(c => {
       const color = heatColor((c.pctViews/maxPct)*100);
-      html += `<div><div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:3px;"><span>${c.flag} ${c.name}</span><span style="color:#aaa;">${c.pctViews.toFixed(1)}%</span></div><div style="background:#1f1f1f; border-radius:4px; height:6px; overflow:hidden;"><div style="background:${color}; height:100%; width:${Math.max(c.pctViews,1)}%;"></div></div></div>`;
+      html += `<div><div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:3px;"><span>${H78G05.escapeHTML(c.flag)} ${H78G05.escapeHTML(c.name)}</span><span style="color:#aaa;">${c.pctViews.toFixed(1)}%</span></div><div style="background:#1f1f1f; border-radius:4px; height:6px; overflow:hidden;"><div style="background:${color}; height:100%; width:${Math.max(c.pctViews,1)}%;"></div></div></div>`;
     });
     return html + `</div>`;
   }
   const mapSource = pullA?.geography?.length ? pullA : pullB;
   return `<div class="card" style="margin-top:16px;">
-    <div class="sectiontitle">🌍 Where Your Viewers Are — ${mapSource?.label||''}</div>
+    <div class="sectiontitle">🌍 Where Your Viewers Are — ${H78G05.escapeHTML(mapSource?.label||'')}</div>
     <div style="font-size:11px; color:#888; margin-bottom:10px;">Live country-level data from the YouTube Analytics API. Pin size &amp; color = view volume.</div>
     ${svgWorldMap(mapSource?.geography || [])}
     <div class="split-grid" style="grid-template-columns:1fr 1fr; margin-top:16px;">
@@ -1269,7 +1290,7 @@ function renderLifetimeArea() {
   const area = document.getElementById('lifetimeArea');
   const lt = state.lifetime;
   if (!lt) { area.innerHTML = `<div class="lt-empty">Click "Refresh from API" to load your lifetime baseline.</div>`; document.getElementById('lifetimeExtras').innerHTML = ''; return; }
-  let html = `<div style="font-size:12px; color:#999; margin:8px 0 12px;">Range: <b style="color:#ddd;">${lt.rangeLabel}</b> · ${lt.daysCovered} days of real daily data</div>`;
+  let html = `<div style="font-size:12px; color:#999; margin:8px 0 12px;">Range: <b style="color:#ddd;">${H78G05.escapeHTML(lt.rangeLabel)}</b> · ${lt.daysCovered} days of real daily data</div>`;
   html += renderContentSplit(lt.totals, lt.liveTotals, lt.shortTotals,lt.uploadTotals);
   if (lt.totals.totalSubscribers != null) html += `<div class="lt-compare">Total subscribers as of this refresh: <b>${fmt(lt.totals.totalSubscribers)}</b></div>`;
   area.innerHTML = html;
@@ -1310,7 +1331,7 @@ function renderMilestoneTracker() {
     }
     html += `<div class="milestone-sub">General rolling Analytics hours: ${fmt(m.watchHours)}. Check YouTube Studio Earn for qualifying hours.</div></div>`;
   }
-  html += renderMilestonePlan(m);
+  html += DERIVED_METRICS_APPROVED?renderMilestonePlan(m):'<div class="milestone-sub">Automated quarterly forecasts held pending policy review. Existing code retained.</div>';
   html += `<div style="font-size:11px; color:#777; margin-top:12px; border-top:1px solid #262626; padding-top:10px;">Studio Earn is authoritative. Expanded YPP: 500 subscribers + 3 public uploads in 90 days + 3,000 eligible hours in 12 months or 3M qualifying Shorts views in 90 days. Ads: 1,000 subscribers + 4,000 eligible hours or 10M qualifying Shorts views. Eligibility not verified here.</div>`;
   return `<div class="card milestone-card">${html}</div>`;
 }
@@ -1400,6 +1421,7 @@ function summaryItemHtml(g, rank, kind) {
   return `<div class="summary-item"><div class="summary-rank" style="color:${gradeColor(g.letter)};">#${rank}</div><div class="summary-body"><b>${g.icon} ${g.label} <span style="color:${gradeColor(g.letter)};">(${g.letter})</span></b><div class="tip">${tip}</div></div></div>`;
 }
 function renderPerformanceSummary() {
+  if(!DERIVED_METRICS_APPROVED)return '<div class="card">Custom performance scoring and recommendations pending policy approval.</div>';
   const s = computePerformanceSummary();
   if (!s.hasAny) return `<div class="card" style="color:#888; font-size:13px;">Add at least 2 snapshots to generate a performance summary.</div>`;
   function col(cls,title,list,kind,empty) {
@@ -1418,7 +1440,7 @@ function renderPerformanceSummary() {
 // ================= MAIN RENDER =================
 function render() {
   if (state.channelInfo) {
-    document.getElementById('logoContainer').innerHTML = state.channelInfo.thumbnail ? `<img src="${state.channelInfo.thumbnail}">` : '▶';
+    document.getElementById('logoContainer').innerHTML = H78G05.safeThumbnail(state.channelInfo.thumbnail) ? `<img src="${H78G05.escapeHTML(H78G05.safeThumbnail(state.channelInfo.thumbnail))}">` : '▶';
     document.getElementById('channelNameLabel').textContent = state.channelInfo.title;
     document.getElementById('pullCount').textContent = `${state.pulls.length} snapshot${state.pulls.length!==1?'s':''} · connected to YouTube API`;
   }
@@ -1432,6 +1454,7 @@ function render() {
     actions.innerHTML += `<button class="btn" onclick="document.getElementById('restoreInput').click()">⬆ Restore</button>`;
     actions.innerHTML += `<input type="file" id="restoreInput" accept=".json" style="display:none" onchange="this.files[0] && importBackupFile(this.files[0])">`;
     actions.innerHTML += `<button class="btn danger" onclick="openClearModal()">🗑 Reset</button>`;
+    actions.innerHTML += `<button class="btn danger" onclick="deleteDevelopmentData()">Delete G.05 Local Data</button>`;
     actions.innerHTML += `<button class="btn" onclick="handleSignOut()">Sign Out</button>`;
   }
   if (!state.isSignedIn) return;
@@ -1442,7 +1465,7 @@ function render() {
     try { fn(); }
     catch(e) {
       console.error(`[render error in ${label}]`, e);
-      if (dash) dash.innerHTML += `<div class="card" style="border-color:#ef4444;"><div style="color:#ef4444; font-size:12px;">⚠️ A section (${label}) failed to render: ${e.message}. Other sections below should still work — screenshot this for troubleshooting.</div></div>`;
+      if (dash) dash.innerHTML += `<div class="card" style="border-color:#ef4444;"><div style="color:#ef4444; font-size:12px;">⚠️ A section (${label}) failed to render: ${H78G05.escapeHTML(e.message)}. Other sections below should still work — screenshot this for troubleshooting.</div></div>`;
     }
   }
 
@@ -1452,18 +1475,19 @@ function render() {
   if (!state.pulls.length) { dash.innerHTML = `<div class="empty">No snapshots yet — use the panel above to fetch your first one.</div>`; return; }
 
   const latest = state.pulls[state.pulls.length-1];
-  const prev = state.pulls[state.pulls.length-2];
+  const prior=state.pulls[state.pulls.length-2];
+  const prev=H78G05.comparable(prior,latest)?prior:undefined;
 
   try {
     function kpi(label, val, prevVal, suffix, formatFn, disabled) {
-      const d = fmtDelta(val, prevVal);
+      const d = DERIVED_METRICS_APPROVED?fmtDelta(val,prevVal):null;
       let deltaHtml = '';
       if (d !== null) { const cls = d>0?'up':d<0?'down':'flat'; const arrow = d>0?'▲':d<0?'▼':'–'; deltaHtml = `<div class="delta ${cls}">${arrow} ${d>0?'+':''}${formatFn?formatFn(Math.abs(d)):fmt(d)+(suffix||'')} vs last</div>`; }
       const displayVal = disabled ? 'N/A' : (val==null ? '—' : (formatFn ? formatFn(val) : fmt(val)+(suffix||'')));
       return `<div class="kpi ${disabled?'disabled-metric':''}"><div class="lbl">${label}: &nbsp;</div><div class="val">${displayVal}</div>${disabled?'':deltaHtml}</div>`;
     }
 
-    let html = `<div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.03em;margin-bottom:8px;">Latest snapshot — ${H78G05.escapeHTML(latest.label)} · observed through ${latest.freshness?.observedThrough||'unknown'} (${latest.freshness?.status||'unknown'})</div>
+    let html = `<div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.03em;margin-bottom:8px;">Latest snapshot — ${H78G05.escapeHTML(latest.label)} · observed through ${H78G05.freshness(latest.dailySeries.points,latest.range.end).observedThrough||'unknown'} (${H78G05.freshness(latest.dailySeries.points,latest.range.end).status})</div>
     <div class="kpi-grid">
       ${kpi('Views', latest.totals?.views, prev?.totals?.views)}
       ${kpi('Engaged Views', latest.totals?.engagedViews, prev?.totals?.engagedViews)}
@@ -1475,12 +1499,12 @@ function render() {
       ${kpi('Avg CTR', null, null, '%', null, true)}
       ${kpi('Retention', null, null, '%', null, true)}
     </div>
-    <div class="not-available" style="margin-top:10px;">ℹ️ CTR and Retention % show N/A — these require YouTube Studio's UI and aren't exposed by the public Analytics API.</div>`;
+    <div class="not-available" style="margin-top:10px;">ℹ️ CTR and retention show N/A — these reports are not implemented here.</div>`;
 
-    try { html += `<div style="margin-top:16px;">${renderEngagedViewsSpotlight()}</div>`; } catch(e) { console.error('[EngagedViewsSpotlight]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Engaged Views section failed: ${e.message}</div></div>`; }
-    try { html += `<div style="margin-top:16px;">${renderMilestoneTracker()}</div>`; } catch(e) { console.error('[MilestoneTracker]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Milestone Tracker failed: ${e.message}</div></div>`; }
+    try { html += `<div style="margin-top:16px;">${renderEngagedViewsSpotlight()}</div>`; } catch(e) { console.error('[EngagedViewsSpotlight]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Engaged Views section failed: ${H78G05.escapeHTML(e.message)}</div></div>`; }
+    try { html += `<div style="margin-top:16px;">${renderMilestoneTracker()}</div>`; } catch(e) { console.error('[MilestoneTracker]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Milestone Tracker failed: ${H78G05.escapeHTML(e.message)}</div></div>`; }
     try { html += `<div class="card" style="margin-top:16px;"><div class="sectiontitle">Views by Content Type — ${H78G05.escapeHTML(latest.label)} · channel-wide reported rows; other/unknown types may be omitted</div>${renderContentSplit(latest.totals, latest.liveTotals, latest.shortTotals,latest.uploadTotals)}</div>`; } catch(e) { console.error('[ContentSplit]', e); }
-    try { html += `<div style="margin-top:20px;">${renderGrades()}</div>`; } catch(e) { console.error('[Grades]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Performance Grades failed: ${e.message}</div></div>`; }
+    try { html += `<div style="margin-top:20px;">${renderGrades()}</div>`; } catch(e) { console.error('[Grades]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Performance Grades failed: ${H78G05.escapeHTML(e.message)}</div></div>`; }
 
     try {
       const trendData = state.pulls.map(p => ({ label:p.label, views:p.totals?.views??null, engagedViews:p.totals?.engagedViews??null, subscribers:p.totals?.subscribers??null }));
@@ -1492,17 +1516,18 @@ function render() {
     } catch(e) { console.error('[TrendChart]', e); }
 
     try {
-      const videoMap = {};
+      const videoMap = Object.create(null);
       state.pulls.forEach(p => (p.videos||[]).forEach(v => {
-        if (!videoMap[v.id]) videoMap[v.id] = { id:v.id, title:v.title, isLive:v.isLive, history:[] };
-        videoMap[v.id].history.push({ label:p.label, views:v.views }); videoMap[v.id].title = v.title; videoMap[v.id].isLive = v.isLive;
+        const key=v.id+'|'+v.contentType;
+        if(!videoMap[key])videoMap[key]={id:v.id,title:v.title,isLive:v.isLive,history:[]};
+        videoMap[key].history.push({label:p.label,views:v.views});videoMap[key].title=v.title;videoMap[key].isLive=v.isLive;
       }));
       const tracked = Object.values(videoMap).sort((a,b) => (b.history[b.history.length-1].views||0)-(a.history[a.history.length-1].views||0)).slice(0,15);
       if (tracked.length) {
         let rows = tracked.map(v => {
           const h = v.history, last=h[h.length-1].views, first=h[0].views;
-          let trend = '<span style="color:#555;">single pull</span>';
-          if (h.length>=2) trend = last>first ? '<span style="color:#4caf50;">▲ improving</span>' : last<first ? '<span style="color:#ff5252;">▼ declining</span>' : '<span style="color:#888;">– flat</span>';
+          let trend = '<span style="color:#555;">comparison not evaluated</span>';
+          if (DERIVED_METRICS_APPROVED&&h.length>=2&&last!=null&&first!=null) trend = last>first ? '<span style="color:#4caf50;">▲ improving</span>' : last<first ? '<span style="color:#ff5252;">▼ declining</span>' : '<span style="color:#888;">– flat</span>';
           return `<tr><td>${v.isLive?'🔴 ':''}${H78G05.escapeHTML(v.title)}</td><td class="r">${fmt(last)}</td><td class="r">${trend}</td></tr>`;
         }).join('');
         html += `<div class="card" style="margin-top:16px;"><div class="sectiontitle">Video-level tracker (top 15 by views)</div><table><thead><tr><th>Video</th><th class="r">Latest Views</th><th class="r">Trend</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -1513,12 +1538,12 @@ function render() {
       let histRows = [...state.pulls].reverse().map(p => `<div class="hist-row"><div><strong>${H78G05.escapeHTML(p.label)}</strong><span class="meta">${fmt(p.totals?.views)} views · ${fmt(p.totals?.subscribers)} net subs${p.totals?.totalSubscribers!=null?' · '+fmt(p.totals.totalSubscribers)+' total subs':''}</span></div><button onclick="deletePull('${p.id}')">🗑</button></div>`).join('');
       html += `<div class="card" style="margin-top:16px;"><div class="sectiontitle">📝 Channel Performance Summary</div>${renderPerformanceSummary()}</div>`;
       html += `<div class="card" style="margin-top:16px;"><div class="sectiontitle">Snapshot history</div>${histRows}</div>`;
-    } catch(e) { console.error('[PerformanceSummary/History]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Performance Summary or History failed: ${e.message}</div></div>`; }
+    } catch(e) { console.error('[PerformanceSummary/History]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Performance Summary or History failed: ${H78G05.escapeHTML(e.message)}</div></div>`; }
 
     dash.innerHTML = html;
   } catch(e) {
     console.error('[Main dashboard render failed]', e);
-    dash.innerHTML = `<div class="card" style="border-color:#ef4444;"><div style="color:#ef4444; font-size:13px;">⚠️ Dashboard failed to render: ${e.message}<br><br>Please screenshot this and the browser console for troubleshooting.</div></div>`;
+    dash.innerHTML = `<div class="card" style="border-color:#ef4444;"><div style="color:#ef4444; font-size:13px;">⚠️ Dashboard failed to render: ${H78G05.escapeHTML(e.message)}<br><br>Please screenshot this and the browser console for troubleshooting.</div></div>`;
   }
 }
 </script>

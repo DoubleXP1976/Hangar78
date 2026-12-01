@@ -1,5 +1,6 @@
-"use strict";
 const H = require("../g05-analytics.js");
+"use strict";
+
 function runTests(H){
  const passed=[];function check(name,ok){if(!ok)throw Error("FAIL "+name);passed.push(name)}
  const id="UC"+"a".repeat(22),other="UC"+"b".repeat(22);
@@ -28,8 +29,8 @@ function runTests(H){
  check("trailing cutoff includes 365 not 366 days",H.trailing([{date:"2025-11-30",value:99},{date:"2025-12-01",value:1},{date:"2026-11-30",value:2}]).total===3);
  check("duplicate days rejected",H.trailing([{date:"2026-11-30",value:1},{date:"2026-11-30",value:2}])===null);
  check("missing freshness unknown",H.freshness([],"2026-11-29",now).status==="unknown");
- check("stale data flagged",H.freshness([{date:"2026-11-20"}],"2026-11-29",now).status==="stale");
- check("recent data flagged",H.freshness([{date:"2026-11-29"}],"2026-11-29",now).status==="recent");
+ check("stale data flagged",H.freshness([{date:"2026-11-20",value:1}],"2026-11-29",now).status==="stale");
+ check("recent data flagged",H.freshness([{date:"2026-11-29",value:1}],"2026-11-29",now).status==="recent");
  check("two correct thresholds",H.thresholds[0].publicWatchHours===3000&&H.thresholds[1].publicWatchHours===4000);
  const state={channelInfo:{id},pulls:[],lifetime:null,recent28:null,quarterPlans:{},accessToken:"secret-not-exported"};
  const b=H.backup(state,now);
