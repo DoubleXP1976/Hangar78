@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-build-bench.10</title>
+<title>HANGAR 78 Analytics Tracker — G.05-build-bench.11</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -204,22 +204,23 @@
 <link rel="stylesheet" href="forecast-view.css?r=9">
 <link rel="stylesheet" href="seed-command.css?r=9">
 <link rel="stylesheet" href="manga-panels.css?r=10">
+<link rel="stylesheet" href="hangar-panel-edition.css?r=11">
 </head>
-<body class="seed-command manga-edition">
+<body class="seed-command manga-edition hangar-panels">
 
 <div class="header">
   <div class="brand">
-    <div class="logo" id="logoContainer">78</div>
+    <div class="logo" id="logoContainer"><img src="hangar78-gear.webp?r=11" alt="Hangar 78 gear logo" width="40" height="40"></div>
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.05-build-bench.10</span>
-        <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Build Bench R10 · Manga Edition<br>Development briefing</div></div>
+        <span class="version-badge" id="versionBadge">G.05-build-bench.11</span>
+        <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Build Bench R11 · Hangar 78 Panel Edition<br>Development briefing</div></div>
       </div>
       <div class="sub" id="pullCount">Channel briefing</div>
     </div>
   </div>
-  <div class="command-serial" aria-hidden="true"><span>VOL. 01 / 10</span><b>MANGA EDITION</b></div>
+  <div class="command-serial" aria-hidden="true"><span>VOL. 01 / 11</span><b>HANGAR PANEL EDITION</b></div>
   <div id="headerActions" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
 </div>
 
@@ -337,7 +338,7 @@
 <script src="./g05-analytics.js?r=9"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-build-bench.10";
+const APP_VERSION = "G.05-build-bench.11";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -1462,14 +1463,15 @@ function render() {
   if (state.channelInfo) {
     const icon=document.getElementById('logoContainer');
     const picture=H78G05.safeThumbnail(state.channelInfo.thumbnail);
-    icon.textContent='78';
+    const localGear=()=>{const brand=document.createElement('img');brand.src='hangar78-gear.webp?r=11';brand.alt='Hangar 78 gear logo';icon.replaceChildren(brand);};
+    localGear();
     if(picture){
       const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';
       img.onerror=()=>{
         if(!img.isConnected)return;
         const fallback=H78G05.channelBrandFallback(state.channelInfo?.id).avatar;
         if(fallback&&img.src!==fallback){img.src=fallback;return;}
-        icon.textContent='78';
+        localGear();
       };
       img.src=picture;icon.replaceChildren(img);
     }
@@ -1582,7 +1584,7 @@ function render() {
 <script src="briefing.js?r=9"></script>
 <script src="posts-csv.js?r=9"></script>
 <script src="posts.js?r=9"></script>
-<script src="evidence.js?r=9"></script>
+<script src="evidence.js?r=11"></script>
 <script src="kpi.js?r=9"></script>
 <script src="reach-reporting.js?r=9"></script>
 <script src="kpi-ui.js?r=9"></script>
@@ -1593,7 +1595,7 @@ function render() {
 <script src="forecast-view.js?r=9"></script>
 <script src="bench-score.js?r=9"></script>
 <script src="content-library.js?r=9"></script>
-<script src="stats-diagnostic.js?r=9"></script>
-<script src="briefing-ui.js?r=9"></script>
+<script src="stats-diagnostic.js?r=11"></script>
+<script src="briefing-ui.js?r=11"></script>
 </body>
 </html>

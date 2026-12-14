@@ -53,7 +53,8 @@ const H78Stats=(()=>{
   }
   function render(container,data){
     container.replaceChildren();
-    const read=add(container,"section","","stats-read");
+    const spread=add(container,"div","","manga-stats-spread");
+    const read=add(spread,"section","","stats-read");
     add(read,"p","CHANNEL READOUT","bench-kicker");add(read,"h2","What changed and what to try");
     const readings=findings(data.a,data.b);
     const summary=add(read,"div","","stats-readout-grid");
@@ -62,29 +63,33 @@ const H78Stats=(()=>{
       const action=add(card,"p");add(action,"b","Next check: ");action.append(document.createTextNode(finding.next));
     }
     if(!readings.length)add(read,"p","YouTube did not report comparable channel totals for these dates.");
-    const windows=add(container,"p",data.periods.current.start+" to "+data.periods.current.end+" versus "+data.periods.prior.start+" to "+data.periods.prior.end+" · Pacific reporting dates","stats-dates");
+    const rail=add(spread,"section","","manga-stats-rail");
+    add(rail,"h2","Metric panels");
+    const windows=add(rail,"p",data.periods.current.start+" to "+data.periods.current.end+" versus "+data.periods.prior.start+" to "+data.periods.prior.end+" · Pacific reporting dates","stats-dates");
     windows.setAttribute("role","note");
-    const grid=add(container,"div","","stats-grid");
+    const grid=add(rail,"div","","stats-grid");
     for(const [label,k] of specs)pairBars(grid,label,data.a?.[k],data.b?.[k],k==="avgViewDurationSec"?labelDuration:num);
-    add(container,"h2","Traffic sources · by reported watch time");
+    const traffic=add(container,"section","","manga-stats-story");
+    add(traffic,"h2","Traffic sources · by reported watch time");
     const latest=(data.trafficA||[]).filter(r=>n(r.watchTimeHours)).slice().sort((a,b)=>b.watchTimeHours-a.watchTimeHours).slice(0,5);
     const prior=new Map((data.trafficB||[]).map(r=>[r.name,r]));
     if(latest.length){
-      const trafficGrid=add(container,"div","","stats-grid");
+      const trafficGrid=add(traffic,"div","","stats-grid");
       for(const r of latest)pairBars(trafficGrid,r.name,r.watchTimeHours,prior.get(r.name)?.watchTimeHours,v=>n(v)?num(v)+" h":"Not reported");
       const changes=latest.filter(r=>n(prior.get(r.name)?.watchTimeHours)).sort((a,b)=>Math.abs(b.watchTimeHours-prior.get(b.name).watchTimeHours)-Math.abs(a.watchTimeHours-prior.get(a.name).watchTimeHours));
       const moved=changes.find(r=>r.watchTimeHours!==prior.get(r.name).watchTimeHours);
-      if(moved)add(container,"p",moved.name+" moved most among the displayed sources with two readings: "+num(prior.get(moved.name).watchTimeHours)+" → "+num(moved.watchTimeHours)+" watch hours. Review a comparable upload before changing its packaging.");
+      if(moved)add(traffic,"p",moved.name+" moved most among the displayed sources with two readings: "+num(prior.get(moved.name).watchTimeHours)+" → "+num(moved.watchTimeHours)+" watch hours. Review a comparable upload before changing its packaging.");
     }
-    else add(container,"p","YouTube did not provide a current traffic breakdown for this window.");
-    add(container,"p","Absent traffic sources are not zero. This ranks reported rows; it doesn’t attribute the entire channel’s change.","stats-dates");
-    add(container,"h2","Videos to look at next");
-    if(data.videos?.length)table(container,["Video","Watch hours","Views"],data.videos.map(r=>[
+    else add(traffic,"p","YouTube did not provide a current traffic breakdown for this window.");
+    add(traffic,"p","Absent traffic sources are not zero. This ranks reported rows; it doesn’t attribute the entire channel’s change.","stats-dates");
+    const videos=add(container,"section","","manga-stats-story");
+    add(videos,"h2","Videos to look at next");
+    if(data.videos?.length)table(videos,["Video","Watch hours","Views"],data.videos.map(r=>[
       td=>{if(!/^[-_A-Za-z0-9]{11}$/.test(r.video)){td.textContent=r.title||"Title unavailable";return;}const a=add(td,"a",r.title||"Open video");a.href="https://www.youtube.com/watch?v="+r.video;a.target="_blank";a.rel="noopener noreferrer";},
       num(n(r.estimatedMinutesWatched)?r.estimatedMinutesWatched/60:null),num(r.views)
     ]));
-    else add(container,"p","No ranked video rows returned for this window.");
-    add(container,"p","These are reported video results for the selected dates, not lifetime view counts or a performance grade.","stats-dates");
+    else add(videos,"p","No ranked video rows returned for this window.");
+    add(videos,"p","These are reported video results for the selected dates, not lifetime view counts or a performance grade.","stats-dates");
   }
   async function mount(panel,retry=false){
     if(!panel)return;

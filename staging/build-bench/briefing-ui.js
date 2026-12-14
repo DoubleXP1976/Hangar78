@@ -5,6 +5,7 @@ let rolling=null,rollingKey="",revenueBaseline=null,revenueKey="";
 function changeView(next){
   if(view!==next){curveRead=null;++curveGeneration;}
   view=next;
+  el("mainContainer").dataset.mangaPage=next;
   document.querySelectorAll("#briefNav button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===view)));
   const toolsView=view==="details"||view==="competitor";
   el("briefPanel").hidden=toolsView||view==="posts";
@@ -45,9 +46,10 @@ function drawBrief(){
   const priorKind=weekly?"28-day matched window":"Matching weekdays";
   const totals=now?.channel||{}, net=Number.isFinite(totals.subscribersGained)&&Number.isFinite(totals.subscribersLost)?totals.subscribersGained-totals.subscribersLost:null;
   const summary=[["Views",totals.views],["Watch hours",Number.isFinite(totals.estimatedMinutesWatched)?totals.estimatedMinutesWatched/60:null],["Net subscribers",net]];
-  panel.insertAdjacentHTML("beforeend",'<div class="run-strip">'+summary.map(([k,v])=>'<section><span>'+k+'</span><strong>'+number(v)+'</strong></section>').join('')+'</div>');
+  const spread=document.createElement("div");spread.className="manga-opening-spread";panel.append(spread);
+  spread.insertAdjacentHTML("beforeend",'<div class="run-strip">'+summary.map(([k,v])=>'<section><span>'+k+'</span><strong>'+number(v)+'</strong></section>').join('')+'</div>');
 
-  panel.insertAdjacentHTML("beforeend",`<section class="bench-chart" aria-labelledby="trendTitle"><header class="bench-chart-header"><div><p class="bench-kicker">FIG. 01 / CHANNEL TRENDS</p><h2 id="trendTitle">Performance trend</h2></div><div class="bench-metrics" role="group" aria-label="Chart metric"><button type="button" data-trend-metric="views" aria-pressed="true" onclick="chooseTrendMetric('views')">Views</button><button type="button" data-trend-metric="watchTimeHours" aria-pressed="false" onclick="chooseTrendMetric('watchTimeHours')">Watch time</button><button type="button" data-trend-metric="netSubscribers" aria-pressed="false" onclick="chooseTrendMetric('netSubscribers')">Net subs</button></div></header><div class="bench-freshness"><span>Reported through <strong>${s.end}</strong> · Pacific time</span><span>${lag} day${lag===1?"":"s"} behind check</span><span>${priorKind}</span></div><figure id="benchTrendFigure"></figure></section>`);
+  spread.insertAdjacentHTML("beforeend",`<section class="bench-chart" aria-labelledby="trendTitle"><header class="bench-chart-header"><div><p class="bench-kicker">FIG. 01 / CHANNEL TRENDS</p><h2 id="trendTitle">Performance trend</h2></div><div class="bench-metrics" role="group" aria-label="Chart metric"><button type="button" data-trend-metric="views" aria-pressed="true" onclick="chooseTrendMetric('views')">Views</button><button type="button" data-trend-metric="watchTimeHours" aria-pressed="false" onclick="chooseTrendMetric('watchTimeHours')">Watch time</button><button type="button" data-trend-metric="netSubscribers" aria-pressed="false" onclick="chooseTrendMetric('netSubscribers')">Net subs</button></div></header><div class="bench-freshness"><span>Reported through <strong>${s.end}</strong> · Pacific time</span><span>${lag} day${lag===1?"":"s"} behind check</span><span>${priorKind}</span></div><figure id="benchTrendFigure"></figure></section>`);
   drawTrend(s.end,weekly);
   panel.insertAdjacentHTML("beforeend",`<p class="bench-score-window">${weekly?range(current):"Latest observed complete calendar day"} · Scorecard compared with ${evidence}</p>`);
   panel.insertAdjacentHTML("beforeend",briefEvidence(s,weekly,state.pulls,state.channelInfo?.id));
