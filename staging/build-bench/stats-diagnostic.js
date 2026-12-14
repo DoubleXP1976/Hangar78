@@ -15,25 +15,22 @@ const H78Stats=(()=>{
     return {current:{start:H78G05.shift(end,1-length),end},prior:{start:H78G05.shift(end,1-2*length),end:H78G05.shift(end,-length)}};
   }
   function findings(a,b){
-    if(!a||!b)return {heading:"Both periods are needed for a diagnosis",signal:"A channel report is unavailable.",next:"Retry the comparison before judging what changed."};
+    if(!a||!b)return [{heading:"Both periods are needed for a diagnosis",signal:"A channel report is unavailable.",next:"Retry the comparison before judging what changed."}];
     const paired=k=>n(a[k])&&n(b[k]);
-    const issue=paired("subscribersGained")&&paired("subscribersLost")&&a.subscribersGained>=b.subscribersGained&&a.subscribersLost>b.subscribersLost;
-    if(issue)return {heading:"Check why more subscribers left",
-      signal:num(a.subscribersGained)+" gained and "+num(a.subscribersLost)+" lost, versus "+num(b.subscribersGained)+" gained and "+num(b.subscribersLost)+" lost. Higher losses are visible; this report doesn’t say who left or why.",
-      next:"Check Subscription source in Studio for closed-account removals before changing your content or calls to action."};
-    if(paired("views")&&paired("watchTimeHours")&&a.views>b.views&&a.watchTimeHours<b.watchTimeHours)return {
-      heading:"More views, less time watched",
-      signal:num(a.views)+" views vs "+num(b.views)+", but "+num(a.watchTimeHours)+" watch hours vs "+num(b.watchTimeHours)+". More plays didn't translate into more watch time.",
-      next:"Start with the top content below. Compare retention of two similar videos before changing your opening or dropping a format."};
-    if(paired("watchTimeHours")&&a.watchTimeHours>b.watchTimeHours)return {
-      heading:"Watch time improved",
-      signal:num(a.watchTimeHours)+" watch hours vs "+num(b.watchTimeHours)+" in the prior period.",
-      next:"Check the leading traffic source and the highest-watch-time video below. Test a follow-up to one proven topic, then check watch time in the next equal window."};
-    if(paired("watchTimeHours")&&a.watchTimeHours<b.watchTimeHours)return {
-      heading:"Find where watch time fell",
-      signal:num(a.watchTimeHours)+" watch hours vs "+num(b.watchTimeHours)+" in the prior period.",
-      next:"Compare the traffic sources below first. If fewer people arrived from a source, test packaging; if traffic held, examine a comparable video’s retention."};
-    return {heading:"No clear watch-time movement",signal:"The returned totals show no clear watch-time increase or decrease.",next:"Keep your publishing mix steady and recheck after another complete window."};
+    const report=(heading,k,label,next)=>paired(k)?{heading,signal:num(b[k])+" → "+num(a[k])+" "+label+" (prior → current).",next}:null;
+    const [views,hours,duration]=["views","watchTimeHours","avgViewDurationSec"].map(k=>paired(k)?Math.sign(a[k]-b[k]):null);
+    const audience=report("Reach · "+(views===1?"views rose":views===-1?"views fell":"views held"),"views","views",
+      views===-1?"Use the traffic comparison to see which source fell. Test one change to the topic or packaging, then compare an equal window.":"Find the traffic source and video with the clearest gain before repeating the topic.");
+    const depth=report("Viewing depth · "+(hours===1?"watch time rose":hours===-1?"watch time fell":"watch time held"),"watchTimeHours","watch hours",
+      views===1&&hours===-1?"More plays yielded less viewing time. Compare the format mix and retention on similar videos before revising the hook."
+        :hours===-1?"Compare average view duration and the mix of Shorts, uploads and live. A change in mix can move the channel average.":"Check which video earned the most time watched before picking a follow-up.");
+    if(depth&&duration!==null)depth.signal+=" Average view duration: "+num(b.avgViewDurationSec)+" → "+num(a.avgViewDurationSec)+" sec.";
+    const growth=paired("subscribersGained")||paired("subscribersLost")?{
+      heading:"Subscriber movement",
+      signal:(paired("subscribersGained")?"Gained: "+num(b.subscribersGained)+" → "+num(a.subscribersGained)+". ":"")+(paired("subscribersLost")?"Lost: "+num(b.subscribersLost)+" → "+num(a.subscribersLost)+".":""),
+      next:"Compare both counts after your next upload cycle. The totals do not say why people subscribed or left."
+    }:null;
+    return [audience,depth,growth,report("Engagement · likes","likes","likes","Read alongside view counts and content mix. A total alone doesn't show whether viewers became more likely to like.")].filter(Boolean);
   }
   function table(p,cols,data){
     const wrap=add(p,"div","","stats-table");const t=add(wrap,"table");
@@ -56,10 +53,15 @@ const H78Stats=(()=>{
   }
   function render(container,data){
     container.replaceChildren();
-    const finding=findings(data.a,data.b);
-    const read=add(container,"section","","stats-read");add(read,"p","CHANNEL READOUT","bench-kicker");
-    add(read,"h2",finding.heading);add(read,"p",finding.signal);
-    const action=add(read,"p");add(action,"b","Next check: ");action.append(document.createTextNode(finding.next));
+    const read=add(container,"section","","stats-read");
+    add(read,"p","CHANNEL READOUT","bench-kicker");add(read,"h2","What changed and what to try");
+    const readings=findings(data.a,data.b);
+    const summary=add(read,"div","","stats-readout-grid");
+    for(const finding of readings){
+      const card=add(summary,"article");add(card,"h3",finding.heading);add(card,"p",finding.signal);
+      const action=add(card,"p");add(action,"b","Next check: ");action.append(document.createTextNode(finding.next));
+    }
+    if(!readings.length)add(read,"p","YouTube did not report comparable channel totals for these dates.");
     const windows=add(container,"p",data.periods.current.start+" to "+data.periods.current.end+" versus "+data.periods.prior.start+" to "+data.periods.prior.end+" · Pacific reporting dates","stats-dates");
     windows.setAttribute("role","note");
     const grid=add(container,"div","","stats-grid");
@@ -67,7 +69,13 @@ const H78Stats=(()=>{
     add(container,"h2","Traffic sources · by reported watch time");
     const latest=(data.trafficA||[]).filter(r=>n(r.watchTimeHours)).slice().sort((a,b)=>b.watchTimeHours-a.watchTimeHours).slice(0,5);
     const prior=new Map((data.trafficB||[]).map(r=>[r.name,r]));
-    if(latest.length)table(container,["Source","Current watch hours","Prior watch hours","Current views","Prior views"],latest.map(r=>[r.name,num(r.watchTimeHours),num(prior.get(r.name)?.watchTimeHours),num(r.views),num(prior.get(r.name)?.views)]));
+    if(latest.length){
+      const trafficGrid=add(container,"div","","stats-grid");
+      for(const r of latest)pairBars(trafficGrid,r.name,r.watchTimeHours,prior.get(r.name)?.watchTimeHours,v=>n(v)?num(v)+" h":"Not reported");
+      const changes=latest.filter(r=>n(prior.get(r.name)?.watchTimeHours)).sort((a,b)=>Math.abs(b.watchTimeHours-prior.get(b.name).watchTimeHours)-Math.abs(a.watchTimeHours-prior.get(a.name).watchTimeHours));
+      const moved=changes.find(r=>r.watchTimeHours!==prior.get(r.name).watchTimeHours);
+      if(moved)add(container,"p",moved.name+" moved most among the displayed sources with two readings: "+num(prior.get(moved.name).watchTimeHours)+" → "+num(moved.watchTimeHours)+" watch hours. Review a comparable upload before changing its packaging.");
+    }
     else add(container,"p","YouTube did not provide a current traffic breakdown for this window.");
     add(container,"p","Absent traffic sources are not zero. This ranks reported rows; it doesn’t attribute the entire channel’s change.","stats-dates");
     add(container,"h2","Videos to look at next");

@@ -6,6 +6,39 @@ const FieldRecon = (() => {
     ["bench","Benchmark channels"]
   ];
   let seq=0;
+  const leaders=new Map();
+  window.addEventListener("h78-session-ended",()=>leaders.clear());
+  const isVideo=id=>typeof id==="string"&&/^[-_A-Za-z0-9]{11}$/.test(id);
+  const award='<svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M11 7h18v9c0 7-4 12-9 12s-9-5-9-12V7Zm0 3H5v4a7 7 0 0 0 7 7m17-11h6v4a7 7 0 0 1-7 7M20 28v6m-7 2h14M18 14h4m-2-2v4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  async function featured(start,end,epoch,channel){
+    const key=[epoch,channel,start,end].join("|");
+    if(!leaders.has(key)){
+      if(leaders.size>=8)leaders.delete(leaders.keys().next().value);
+      const pending=(async()=>{
+        const params=H78Coverage.selectorRequest(start,end);params.sort="-estimatedMinutesWatched";
+        const result=rowsToObjects(await queryAnalytics(params));
+        requireSession(epoch,channel);
+        const rows=result.filter(r=>isVideo(r.video)&&Number.isFinite(r.estimatedMinutesWatched))
+          .sort((a,b)=>b.estimatedMinutesWatched-a.estimatedMinutesWatched||((b.views??0)-(a.views??0)));
+        const titles=await getVideoDurations(rows.slice(0,5).map(r=>r.video)).catch(()=>({}));
+        requireSession(epoch,channel);
+        return {rows,titles};
+      })().catch(e=>{if(leaders.get(key)===pending)leaders.delete(key);throw e;});
+      leaders.set(key,pending);
+    }
+    return leaders.get(key);
+  }
+  function featureCard(out,kind,top,meta){
+    const card=add(out,"article");card.className="recon-feature";
+    const thumb=add(card,"a");thumb.className="recon-cover";
+    thumb.href="https://www.youtube.com/watch?v="+top.video;thumb.target="_blank";thumb.rel="noopener noreferrer";
+    thumb.setAttribute("aria-label","Open "+(meta?.title||"featured video")+" on YouTube");
+    const img=add(thumb,"img");img.loading="lazy";img.decoding="async";img.alt="";
+    img.src="https://i.ytimg.com/vi/"+top.video+"/hqdefault.jpg";img.onerror=()=>img.remove();
+    const body=add(card,"div");const label=add(body,"div");label.className="recon-award";label.innerHTML=award;
+    add(label,"span",kind+" · TOP WATCH TIME");add(body,"h4",meta?.title||"Featured video");
+    add(body,"p",fmt(top.estimatedMinutesWatched/60,2)+" watch hours · "+fmt(top.views,0)+" views");
+  }
   function add(p,tag,txt) {
     const x=document.createElement(tag);
     if(txt!=null)x.textContent=txt;
@@ -50,14 +83,16 @@ const FieldRecon = (() => {
   }
   function openSection(kind,p){
     const out=p?.querySelector(".recon-result");if(!out)return;
-    const gate=++seq,epoch=state.sessionEpoch,connected=state.channelInfo?.id;
+    const gate=++seq,epoch=state.sessionEpoch,connected=state.channelInfo?.id,weekly=view==="weekly";
     const active=()=>gate===seq&&epoch===state.sessionEpoch&&connected===state.channelInfo?.id&&out.isConnected;
-    out.replaceChildren();add(out,"h3",tags.find(x=>x[0]===kind)?.[1]||"Field Recon");
+    out.replaceChildren();
+    const featureName=weekly?"Video of the Week":"Video of the Day";
+    add(out,"h3",kind==="content"?featureName:tags.find(x=>x[0]===kind)?.[1]||"Field Recon");
     if(!connected){
       add(out,"p","Connect your read-only YouTube account to pull these reports. The live channel values aren’t simulated here.");
       return;
     }
-    const s=report&&Briefing.summarize(report,true);
+    const s=report&&Briefing.summarize(report,weekly);
     if(!s?.end){add(out,"p","Wait for a completed reporting date before running this report.");return;}
     const read=async()=>{
       if(kind==="markets"){
@@ -85,18 +120,14 @@ const FieldRecon = (() => {
           else add(out,"p","Longer-range country report unavailable.");
         }
       }else if(kind==="content"){
-        const start=H78G05.shift(s.end,-6);
-        add(out,"p",start+" to "+s.end+" · Ranked by watch time in the returned sample.");
-        const params=H78Coverage.selectorRequest(start,s.end); params.sort="-estimatedMinutesWatched";
-        const rows=rowsToObjects(await queryAnalytics(params)).filter(r=>/^[\w-]{11}$/.test(r.video||"")&&Number.isFinite(r.estimatedMinutesWatched));
+        const start=weekly?H78G05.shift(s.end,-6):s.end;
+        add(out,"p",(weekly?start+" to "+s.end+" · 7 calendar days ending on the latest reporting date":s.end+" · latest complete reporting day")+" (Pacific). Ranked by watch time, not a live rolling 24-hour feed.");
+        const {rows,titles}=await featured(start,s.end,epoch,connected);
         if(!active())return;
         const top=rows[0];
-        if(!top||top.estimatedMinutesWatched<=0){add(out,"p","No measured video-level watch time in the returned rows.");return;}
-        const titles=await getVideoDurations(rows.map(x=>x.video));
-        if(!active())return;
-        add(out,"h4",titles[top.video]?.title||"Highest measured watch time");
-        add(out,"p","Strength: generated "+fmt(top.estimatedMinutesWatched/60,2)+" watch hours, the highest in this ranked sample.");
-        const weakness=add(out,"p","Checking viewer retention for a concrete weakness…");
+        if(!top||top.estimatedMinutesWatched<=0){add(out,"p","No measured video-level watch time in this window. The weekly winner does not substitute for the daily winner.");return;}
+        featureCard(out,weekly?"WEEKLY BUILD TROPHY":"DAILY BUILD TROPHY",top,titles[top.video]);
+        const weakness=add(out,"p","Checking the winner’s recent retention for a concrete weakness…");
         (async()=>{
           try{
             const began=H78G05.shift(s.end,-27);
@@ -108,8 +139,8 @@ const FieldRecon = (() => {
             const good=(r,x)=>r&&Math.abs(r.elapsedVideoTimeRatio-x)<.03;
             if(good(a,.05)&&good(b,.2)&&a.audienceWatchRatio-b.audienceWatchRatio>=.12){
               const dur=titles[top.video]?.seconds,t=Number.isFinite(dur)?' (roughly '+Math.round(dur*.05)+'–'+Math.round(dur*.20)+' sec)':'';
-              weakness.textContent="Weak spot: the watch ratio fell from "+fmt(a.audienceWatchRatio*100,0)+"% to "+fmt(b.audienceWatchRatio*100,0)+"% between 5% and 20% elapsed"+t+". Review that stretch for a setup or transition to tighten. This is where the drop occurred, not proof of its cause.";
-            }else weakness.textContent="No clear early drop supported by the returned segments. Check the full curve before changing the intro. The watch-time rank alone doesn’t diagnose packaging.";
+              weakness.textContent="28-day retention check: the watch ratio fell from "+fmt(a.audienceWatchRatio*100,0)+"% to "+fmt(b.audienceWatchRatio*100,0)+"% between 5% and 20% elapsed"+t+". Review that stretch for a setup or transition to tighten. This is where the drop occurred, not proof of its cause.";
+            }else weakness.textContent="No clear early drop in the 28-day retention sample. Check the full curve before changing the intro. The watch-time rank alone doesn’t diagnose packaging.";
           }catch{if(active())weakness.textContent="YouTube did not return a retention curve for this check. The watch-time rank alone doesn’t diagnose a weakness.";}
         })();
         const get=add(out,"button","Open this video’s retention");get.type="button";
@@ -191,9 +222,10 @@ const FieldRecon = (() => {
     add(p,"h2",benchOnly?"Leaders & similar-size creators":"Field Recon");
     add(p,"p",benchOnly?"Compare your public metrics with curated niche references, or discover similar-size channels.":"Featured content, viewer markets, and comparable channels.");
     for(const [kind,label] of (benchOnly?tags.filter(x=>x[0]==="bench"):tags)){
-      const b=add(p,"button",label);b.type="button";b.className="btn";b.addEventListener("click",()=>openSection(kind,p));
+      const b=add(p,"button",kind==="content"&&view==="daily"?"Video of the Day":label);b.type="button";b.className="btn";b.addEventListener("click",()=>openSection(kind,p));
     }
     const out=add(p,"div");out.className="recon-result";out.setAttribute("aria-live","polite");
+    if(!benchOnly&&state.channelInfo)openSection("content",p);
   }
   return {mount,marketResult};
 })();

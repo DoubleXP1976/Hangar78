@@ -55,12 +55,16 @@ function drawBrief(){
   if(curveRead)renderCurve(curveRead);
   let cards="";
   for(const [key,label] of Object.entries(Briefing.formats)){
+    const exact=report.formatPeriods?.[weekly?"weekly":"daily"]?.[key];
     const f=now?.totals[key];
+    const use=(metric)=>f?.[metric]??exact?.[metric]??null;
+    const usedPeriod=exact&&["views",key==="SHORTS"?"engagedViews":"estimatedMinutesWatched"].some(m=>f?.[m]==null&&exact[m]!=null);
     if(!f && !["SHORTS","LIVE_STREAM","VIDEO_ON_DEMAND"].includes(key))continue;
-    const metric=key==="SHORTS"?number(f?.engagedViews)+" engaged views":number(f?.estimatedMinutesWatched==null?null:f.estimatedMinutesWatched/60)+" watch hours";
-    cards+=`<section><h3>${label}</h3><b>${number(f?.views)}</b> views<p>${metric}</p></section>`;
+    const minutes=use("estimatedMinutesWatched");
+    const metric=key==="SHORTS"?number(use("engagedViews"))+" engaged views":number(minutes==null?null:minutes/60)+" watch hours";
+    cards+=`<section><h3>${label}</h3><b>${number(use("views"))}</b> views<p>${metric}</p>${usedPeriod?"<small>YouTube period total</small>":""}</section>`;
   }
-  panel.insertAdjacentHTML("beforeend",`<div class="formats">${cards}</div><small>${formatError|| (now?.reconciled?"Reported format views match channel views.":"Format coverage is incomplete or unavailable.")} Live includes replay where reported together.</small>`);
+  panel.insertAdjacentHTML("beforeend",`<div class="formats">${cards}</div><small>${formatError|| (now?.reconciled?"Reported format views match channel views.":"Daily format coverage is incomplete; exact-period totals are shown where returned.")} Live includes replay where reported together.</small>`);
   if(formatError)panel.insertAdjacentHTML("beforeend","<button onclick='loadBrief()'>Retry formats</button>");
   const diagnostics=report.rows?.formatDiagnostics;
   if(diagnostics){
@@ -100,6 +104,23 @@ async function loadBrief(){
     try{rows=await fetchContentTypes(start,end,true);}catch{if(!sessionActive(epoch,id)||request!==briefRequest)return;formatError="Format report unavailable. ";}
     if(!sessionActive(epoch,id)||request!==briefRequest)return;
     report={days,rows,today:H78G05.pacificToday()};
+    drawBrief();
+    const snapshot=report,formatPeriods={},jobs=[];
+    for(const [kind,weekly] of [["daily",false],["weekly",true]]){
+      const s=Briefing.summarize(snapshot,weekly);if(!s)continue;
+      if(["LIVE_STREAM","SHORTS","VIDEO_ON_DEMAND"].every(k=>Number.isFinite(s.now?.totals[k]?.views)&&Number.isFinite(s.now?.totals[k]?.[k==="SHORTS"?"engagedViews":"estimatedMinutesWatched"])))continue;
+      jobs.push((async()=>{
+        try{
+          const rep=await queryAnalytics(H78Coverage.formatRequest(s.current.at(-1),s.end,false));
+          if(!sessionActive(epoch,id)||request!==briefRequest)return;
+          formatPeriods[kind]=H78Coverage.formatPeriod(rep);
+        }catch{}
+      })());
+    }
+    await Promise.all(jobs);
+    if(!sessionActive(epoch,id)||request!==briefRequest)return;
+    if(Object.values(formatPeriods).some(x=>Object.keys(x).length))formatError="";
+    report={...snapshot,formatPeriods};
   }catch{if(!sessionActive(epoch,id)||request!==briefRequest)return;loadError="Recent reports unavailable or timed out.";}
   drawBrief();
 }
@@ -170,7 +191,7 @@ async function openEvidence(button){
   const active=()=>button.isConnected&&panel.isConnected&&selected===report&&selectedView===view&&epoch===state.sessionEpoch;
   button.disabled=true;panel.textContent="Comparing matching dates…";
   try{
-    const drill=await import("./drilldown.mjs");
+    const drill=await import("./drilldown.mjs?r=5");
     if(!active())return;
     await drill.show(panel,Briefing.summarize(selected,view==="weekly"),active);
   }catch{if(active())panel.textContent="Details unavailable. Retry the comparison.";}

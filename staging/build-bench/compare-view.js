@@ -7,6 +7,7 @@ const HangarCompareView=(()=>{
     const section=add(target,"section",null,"h78-match");
     section.setAttribute("aria-label","Age-matched public comparison");
     add(section,"h3",title);
+    add(section,"p","Creator grade: not available. The comparison below shows which video led in each public matchup. An automatic grade requires separate YouTube approval and is not a measure of a competitor’s private analytics.","h78-grade-note");
     const pairs=HangarBenchmark.agePairs(mine,theirs);
     const verified=pairs.some(({a})=>a.kind==="Live replay");
     const summary=verified?"Start with the verified replay pairs. Pick a higher-view replay and compare how clearly its title and thumbnail promise a build. Test one idea on your next stream; the counts don’t establish what caused it."

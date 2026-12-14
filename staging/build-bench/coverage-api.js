@@ -63,12 +63,30 @@ const H78Coverage = (() => {
     if(!date(startDate)||!date(endDate)||startDate>endDate)throw Error("Invalid reporting dates");
     return {startDate,endDate};
   }
+  const formatRequest=(s,e,daily=true,withSubs=false)=>({
+    ...range(s,e),dimensions:daily?"day,creatorContentType":"creatorContentType",
+    metrics:"views,engagedViews,estimatedMinutesWatched,likes"+(withSubs?",subscribersGained,subscribersLost":""),
+    ...(daily?{sort:"day,creatorContentType",maxResults:200}:{})
+  });
+  function formatPeriod(report){
+    const h=report?.columnHeaders?.map(x=>x?.name)||[], t=h.indexOf("creatorContentType");
+    if(t<0||new Set(h).size!==h.length)return {};
+    const result={}, duplicates=new Set();
+    for(const r of report.rows||[]){
+      const f=token(r[t]);
+      if(!known.includes(f.type))continue;
+      if(Object.hasOwn(result,f.type)){duplicates.add(f.type);continue;}
+      result[f.type]=Object.fromEntries(metrics.map(m=>[m,valid(r[h.indexOf(m)])?r[h.indexOf(m)]:null]));
+    }
+    for(const f of duplicates)delete result[f];
+    return result;
+  }
   const countryRequests=(s,e)=>["JP","US"].map(country=>({country,params:{...range(s,e),dimensions:"day",metrics:"views,engagedViews,estimatedMinutesWatched,averageViewDuration,averageViewPercentage",filters:"country=="+country,sort:"day",maxResults:200}}));
   const selectorRequest=(s,e)=>({...range(s,e),dimensions:"video",metrics:"views,engagedViews,estimatedMinutesWatched",sort:"-views",maxResults:25});
   function retentionRequest(s,e,video){
     if(typeof video!=="string"||!/^[-_A-Za-z0-9]{11}$/.test(video))throw Error("Invalid video ID");
     return {...range(s,e),dimensions:"elapsedVideoTimeRatio",metrics:"audienceWatchRatio,relativeRetentionPerformance",filters:"video=="+video};
   }
-  return {token,tidy,coverage,countryRequests,selectorRequest,retentionRequest};
+  return {token,tidy,coverage,formatRequest,formatPeriod,countryRequests,selectorRequest,retentionRequest};
 })();
 if(typeof module!=="undefined")module.exports=H78Coverage;

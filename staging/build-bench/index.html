@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-build-bench.4</title>
+<title>HANGAR 78 Analytics Tracker — G.05-build-bench.5</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -199,9 +199,9 @@
   .compare-grade-row:last-child { border-bottom:none; }
   .compare-mini-grade { font-weight:800; font-size:16px; width:26px; text-align:center; }
 </style>
-<link rel="stylesheet" href="briefing.css?r=4">
-<link rel="stylesheet" href="compare.css?r=4">
-<link rel="stylesheet" href="forecast-view.css?r=4">
+<link rel="stylesheet" href="briefing.css?r=5">
+<link rel="stylesheet" href="compare.css?r=5">
+<link rel="stylesheet" href="forecast-view.css?r=5">
 </head>
 <body>
 
@@ -211,7 +211,7 @@
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.05-build-bench.4</span>
+        <span class="version-badge" id="versionBadge">G.05-build-bench.5</span>
         <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Version G.04 · Live API<br>Development briefing</div></div>
       </div>
       <div class="sub" id="pullCount">Channel briefing</div>
@@ -328,7 +328,7 @@
 <script src="./g05-analytics.js"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-build-bench.4";
+const APP_VERSION = "G.05-build-bench.5";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -681,8 +681,12 @@ async function fetchContentTypes(start,end,raw=false) {
   start=start<'2019-01-01'?'2019-01-01':start;
   if(start>end)return {};
   const epoch=state.sessionEpoch,id=state.channelInfo?.id,rows=[];const seen=new Set();const headerViews=[];const shapes={exact:0,normalized:0,missing:0,unrecognized:0};
+  let withSubs=true;
   for(let i=0;i<100;i++) {
-    const rep=await queryAnalytics({ids:'channel==MINE',startDate:start,endDate:end,dimensions:'day,creatorContentType',metrics:'views,engagedViews,estimatedMinutesWatched,subscribersGained,subscribersLost,likes',sort:'day,creatorContentType',maxResults:200,startIndex:i*200+1});
+    const load=full=>queryAnalytics({...H78Coverage.formatRequest(start,end,true,full),startIndex:i*200+1});
+    let rep;
+    try{rep=await load(withSubs);}
+    catch(err){requireSession(epoch,id);if(i!==0||!withSubs)throw err;withSubs=false;rep=await load(false);}
     requireSession(epoch,id);
     const norm=H78Coverage.tidy(rep);
     const page=norm.rows;
@@ -1550,22 +1554,22 @@ function render() {
   }
 }
 </script>
-<script src="coverage-api.js?r=4"></script>
-<script src="briefing.js?r=4"></script>
-<script src="posts-csv.js?r=4"></script>
-<script src="posts.js?r=4"></script>
-<script src="evidence.js?r=4"></script>
-<script src="kpi.js?r=4"></script>
-<script src="reach-reporting.js?r=4"></script>
-<script src="kpi-ui.js?r=4"></script>
-<script src="trend-chart.js?r=4"></script>
-<script src="benchmark-public.js?r=4"></script>
-<script src="compare-view.js?r=4"></script>
-<script src="field-recon.js?r=4"></script>
-<script src="forecast-view.js?r=4"></script>
-<script src="bench-score.js?r=4"></script>
-<script src="content-library.js?r=4"></script>
-<script src="stats-diagnostic.js?r=4"></script>
-<script src="briefing-ui.js?r=4"></script>
+<script src="coverage-api.js?r=5"></script>
+<script src="briefing.js?r=5"></script>
+<script src="posts-csv.js?r=5"></script>
+<script src="posts.js?r=5"></script>
+<script src="evidence.js?r=5"></script>
+<script src="kpi.js?r=5"></script>
+<script src="reach-reporting.js?r=5"></script>
+<script src="kpi-ui.js?r=5"></script>
+<script src="trend-chart.js?r=5"></script>
+<script src="benchmark-public.js?r=5"></script>
+<script src="compare-view.js?r=5"></script>
+<script src="field-recon.js?r=5"></script>
+<script src="forecast-view.js?r=5"></script>
+<script src="bench-score.js?r=5"></script>
+<script src="content-library.js?r=5"></script>
+<script src="stats-diagnostic.js?r=5"></script>
+<script src="briefing-ui.js?r=5"></script>
 </body>
 </html>

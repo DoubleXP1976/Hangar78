@@ -40,17 +40,17 @@ async function loadRange(type,start,end,active){
     const entries=snap?.trafficSources??await fetchTrafficSources(start,end);
     rows=entries.map(r=>({key:r.name,name:r.name,views:r.views,hours:r.watchTimeHours}));
   }else{
-    let entries=snap?.videos;
+    let entries; // Use the same video-only report in both windows; older snapshots can split each video across formats.
     if(!entries){
-      const response=await queryAnalytics({startDate:start,endDate:end,dimensions:"video,creatorContentType",metrics:"views,estimatedMinutesWatched,subscribersGained",sort:"-views",maxResults:25});
+      const response=await queryAnalytics({startDate:start,endDate:end,dimensions:"video",metrics:"views,estimatedMinutesWatched,subscribersGained",sort:"-views",maxResults:25});
       if(!active())throw Error("View changed");
       const titles=new Map(snaps.flatMap(p=>p.videos.map(v=>[v.id,v.title])));
-      const result=rowsToObjects(response);
+      const result=rowsToObjects(response).filter(r=>/^[-_A-Za-z0-9]{11}$/.test(r.video||""));
       const ids=[...new Set(result.map(r=>r.video))].filter(v=>!titles.has(v));
       if(ids.length){
         try{const metadata=await getVideoDurations(ids);for(const [id,m] of Object.entries(metadata))titles.set(id,m.title);}catch{/* IDs still identify matched videos. */}
       }
-      entries=result.map(r=>({id:r.video,title:titles.get(r.video)||r.video,contentType:H78G05.type(r.creatorContentType),views:r.views,watchTime:Number.isFinite(r.estimatedMinutesWatched)?r.estimatedMinutesWatched/60:null,subs:r.subscribersGained}));
+      entries=result.map(r=>({id:r.video,title:titles.get(r.video)||r.video,views:r.views,watchTime:Number.isFinite(r.estimatedMinutesWatched)?r.estimatedMinutesWatched/60:null,subs:r.subscribersGained}));
     }
     rows=entries.map(v=>({key:v.id+"|"+v.contentType,name:v.title,format:Briefing.formats[v.contentType],views:v.views,hours:v.watchTime,subs:v.subs}));
   }
@@ -78,27 +78,53 @@ async function section(parent,type,s,active){
   try{
     const a=await period(type,s.current,active),b=await period(type,s.previous,active);
     if(!active())return;
-    const matched=a.map(cur=>({cur,prev:b.find(r=>r.key===cur.key)})).filter(p=>p.prev);
-    paragraph(parent,type==="Traffic"?"Channel traffic sources. Suppressed or unmatched rows are excluded.":"Up to 25 video/format rows ranked by views per queried window. Only rows present in every comparison window qualify. Gained subscribers here are video-attributed.");
-    const diff=p=>Number.isFinite(p.cur.hours)&&Number.isFinite(p.prev.hours)?p.cur.hours-p.prev.hours:null;
-    matched.sort((x,y)=>Math.abs(diff(y)??0)-Math.abs(diff(x)??0));
-    paragraph(parent,matched.length+" matched · showing "+Math.min(8,matched.length)+". Prior → current.");
-    for(const {cur,prev} of matched.slice(0,8)){
-      paragraph(parent,(cur.format?cur.format+" · ":"")+cur.name+" · "+value(prev.views)+" → "+value(cur.views)+" views · "+value(prev.hours)+" → "+value(cur.hours)+" hours"+(type==="Videos"?" · "+value(prev.subs)+" → "+value(cur.subs)+" gained subscribers":""));
+    const prior=new Map(b.map(r=>[r.key,r]));
+    const matched=a.filter(cur=>prior.has(cur.key)).map(cur=>({cur,prev:prior.get(cur.key)}));
+    paragraph(parent,type==="Traffic"?"Channel traffic sources reported in both windows. Unmatched rows aren't treated as zero.":"Videos reported in both windows. Each video query samples up to 25 videos ranked by views; not a complete inventory.");
+    if(!matched.length){paragraph(parent,"No shared rows. Omitted rows have unknown counts.");return;}
+    const diff=(p,k)=>Number.isFinite(p.cur[k])&&Number.isFinite(p.prev[k])?p.cur[k]-p.prev[k]:null;
+    const barTools=document.createElement("div");barTools.className="h78-chart-toggles";barTools.setAttribute("role","group");barTools.setAttribute("aria-label",type+" chart metric");parent.append(barTools);
+    const chart=document.createElement("div");chart.className="h78-report-chart";parent.append(chart);
+    const controls=[];
+    function draw(k){
+      controls.forEach(([btn,key])=>btn.setAttribute("aria-pressed",String(k===key)));
+      chart.replaceChildren();
+      const sorted=matched.filter(p=>diff(p,k)!==null).sort((x,y)=>Math.abs(diff(y,k))-Math.abs(diff(x,k)));
+      const shown=sorted.slice(0,8), peak=Math.max(1,...shown.flatMap(p=>[p.cur[k],p.prev[k]]));
+      paragraph(chart,shown.length+" of "+matched.length+" matched · "+(k==="hours"?"watch hours":"views")+" · biggest changes first");
+      if(!shown.length)paragraph(chart,"No measured values for both windows.");
+      for(const {cur,prev} of shown){
+        const card=document.createElement("article");chart.append(card);
+        const title=document.createElement("h4");title.textContent=cur.name;card.append(title);
+        for(const [label,num] of [["Prior",prev[k]],["Current",cur[k]]]){
+          const line=document.createElement("div");line.className="h78-report-line";line.dataset.current=String(label==="Current");card.append(line);
+          const name=document.createElement("span");name.textContent=label;line.append(name);
+          const track=document.createElement("span");track.className="h78-report-track";track.setAttribute("aria-hidden","true");line.append(track);
+          const fill=document.createElement("i");fill.style.width=(100*num/peak)+"%";track.append(fill);
+          const count=document.createElement("strong");count.textContent=value(num);line.append(count);
+        }
+      }
+      const lead=sorted.find(p=>diff(p,k)!==0);
+      if(!lead){paragraph(chart,"No measured change to act on in these matched rows.");return;}
+      const unit=k==="hours"?" watch hours":" views", name=lead.cur.name;
+      paragraph(chart,"Biggest move: "+name+" went from "+value(lead.prev[k])+" to "+value(lead.cur[k])+unit+".");
+      if(type==="Videos"){
+        paragraph(chart,diff(lead,k)>0?"Try next: make one follow-up to “"+name+".” Compare "+(k==="hours"?"watch time":"views")+" at the same age with a similar upload."
+          :"Try next: check the early retention of “"+name+"” against a similar video before changing its opening or packaging.");
+      }else {
+        const source=name.toLowerCase();
+        const tip=source.includes("search")?"Try one searchable kit name and a clear build outcome in the next comparable upload’s title."
+          :source.includes("short")?"Test one Short that shows the finished build first and compare its results with a similar Short."
+          :source.includes("external")?"Check which share or embed brought viewers before repeating that promotion."
+          :source.includes("browse")||source.includes("suggest")?"Test one clearer thumbnail promise on your next comparable upload."
+          :"Check which videos changed in the chart below, then repeat or revise one comparable upload.";
+        paragraph(chart,"Try next: "+tip+" Recheck this source over the next equal window. The chart shows where activity changed, not what caused it.");
+      }
     }
-    if(!matched.length)paragraph(parent,"No shared rows. Omitted rows have unknown counts.");
-    if(type==="Videos"){
-      const weekly=s.current.length===28;
-      const decision=kpiDecision(kpiData(s,weekly),s,weekly,channelDecision(s,weekly));
-      const target=decision.heading.split(" · ")[1];
-      const candidate=matched.filter(p=>p.cur.format===target&&Number.isFinite(diff(p))&&diff(p)>=0&&p.cur.hours>0&&p.prev.hours>0).sort((x,y)=>y.cur.hours-x.cur.hours)[0];
-      if(candidate)paragraph(parent,"Candidate for the proposed follow-up: "+candidate.cur.name+". It held "+value(candidate.prev.hours)+" → "+value(candidate.cur.hours)+" watch hours across the matched windows. Treat the topic as a test.");
-      else if(target)paragraph(parent,"The matched sample has no "+target+" candidate with positive watch hours that held steady or rose in both periods. A specific follow-up topic is undetermined.");
+    for(const [label,key] of [["Watch hours","hours"],["Views","views"]]){
+      const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>draw(key);barTools.append(btn);controls.push([btn,key]);
     }
-    if(type==="Traffic"&&matched.length){
-      const lead=matched.find(p=>Number.isFinite(diff(p))&&Math.abs(diff(p))>1e-8);
-      if(lead)paragraph(parent,"Among matched sources, "+lead.cur.name+" had the largest absolute watch-time change ("+signedValue(diff(lead))+" hours). This identifies where viewing changed; the reason remains open.");
-    }
+    draw("hours");
   }catch{if(active())paragraph(parent,type+" report unavailable for at least one period. Retry the comparison; the channel brief is still available.");}
 }
 export async function show(panel,s,active){
