@@ -30,3 +30,22 @@
 @media(max-width:380px){.earn-scenario-table th,.earn-scenario-table td{padding:4px 2px;font-size:.71rem}}
 
 .earn-forecast summary{cursor:pointer;font-size:.86rem;margin-top:8px}.earn-pace-row{display:block;margin-bottom:4px}
+
+.earn-milestone-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+.earn-milestone-readings,.earn-capture,.earn-quick{min-width:0}
+.earn-capture,.earn-quick{border:1px solid #47636d;background:#1f3038;padding:12px}
+.earn-capture h3,.earn-quick h3{margin:0 0 8px}
+.earn-open-studio{display:inline-block;border:1px solid #8adbd5;background:#173c42;border-radius:3px;padding:7px 10px;font-weight:700;margin:3px 0 9px;max-width:100%}
+#earn .earn-capture #earnForm:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:5px 8px;margin-bottom:7px}
+#earn .earn-capture #earnForm h2{grid-column:1/-1;font-size:.98rem;margin:0}
+#earn .earn-capture #earnForm label{margin:0;min-width:0}
+#earn .earn-capture #earnForm input{width:100%;max-width:100%;min-width:0}
+#earn .earn-capture #earnForm button{grid-column:1/-1;justify-self:start}
+.earn-capture-history,.earn-advanced{margin-top:10px}
+.earn-capture-history summary,.earn-advanced summary{cursor:pointer;font-size:.9rem;font-weight:650}
+.earn-quick-inputs,.earn-quick-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:7px;margin:10px 0}
+.earn-quick-card{padding:9px;background:#14242b;border:1px solid #53707b;color:#d4e5e7;min-width:0}
+.earn-quick-card strong{display:block;font-size:.78rem}
+.earn-quick-card b{display:block;color:#94eadf;font-size:1.35rem;overflow-wrap:anywhere}
+@media(max-width:690px){.earn-milestone-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:360px){.earn-quick-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.earn-quick-card{padding:6px 4px}.earn-quick-card b{font-size:.98rem}.earn-quick-card strong{font-size:.7rem}}

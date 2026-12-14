@@ -40,14 +40,14 @@ const HangarBenchmark = (() => {
       const date=Date.parse(live?v.liveStreamingDetails.actualEndTime:v.snippet?.publishedAt);
       const age=(now-date)/DAY;
       if(!Number.isFinite(age)||age<minAge||age>=maxAge)continue;
-      rows.push({id:v.id, kind:live?"Live replay":"Unclassified public video",views:asCount(v.statistics?.viewCount)});
+      rows.push({id:v.id, kind:live?"Live replay":"Unclassified public video",views:asCount(v.statistics?.viewCount), title:v.snippet?.title??null, ageDays:age});
     }
     const rec={};
     for(const kind of ["Live replay","Unclassified public video"]) {
       const x=rows.filter(r=>r.kind===kind), v=x.map(r=>r.views).filter(Number.isFinite);
       rec[kind]={observedCount:x.length,countWithViews:v.length,medianLifetimeViews:v.length>=minSample?median(v):null};
     }
-    return {startAgeDaysInclusive:minAge,endAgeDaysExclusive:maxAge,groups:rec};
+    return {startAgeDaysInclusive:minAge,endAgeDaysExclusive:maxAge,groups:rec,rows};
   }
   async function read(input, request, {maxPages=2,now=Date.now()}={}) {
     if(!Number.isInteger(maxPages)||maxPages<1||maxPages>5)throw Error("Invalid comparison page cap");
@@ -83,29 +83,60 @@ const HangarBenchmark = (() => {
     const x=subscribers/ownerSubscribers;
     return x>=.5&&x<=5?"Peer-size candidate":x>5?"Aspirational benchmark":"Smaller channel";
   }
+  function agePairs(owner,peer,tolerance=3){
+    if(!Array.isArray(owner?.rows)||!Array.isArray(peer?.rows))return [];
+    const options=[];
+    for(const a of owner.rows)for(const b of peer.rows){
+      const gap=Math.abs(a.ageDays-b.ageDays);
+      if(a.kind===b.kind&&Number.isFinite(a.views)&&Number.isFinite(b.views)&&gap<=tolerance)options.push({a,b,gap});
+    }
+    const left=new Set(),right=new Set(),pairs=[];
+    for(const pair of options.sort((x,y)=>x.gap-y.gap)){
+      if(left.has(pair.a.id)||right.has(pair.b.id))continue;
+      left.add(pair.a.id);right.add(pair.b.id);pairs.push(pair);
+      if(pairs.length>=12)break;
+    }
+    return pairs;
+  }
   async function discoverPeers(request, ownerId, ownerSubscribers, now=Date.now()){
-    if(!channelId.test(ownerId||"")||!Number.isSafeInteger(ownerSubscribers)||ownerSubscribers<1)throw Error("A verified owner count is required for this comparison");
+    if(!channelId.test(ownerId||"")||!Number.isFinite(now))throw Error("A verified owner channel is required");
     const after=new Date(now-90*DAY).toISOString(), found=new Map();
-    for(const [q,relevanceLanguage] of [["Gunpla Gundam build review","en"],["ガンプラ 製作 レビュー","ja"]]){
-      const res=await request("search.list",{part:"snippet",type:"video",q,relevanceLanguage,publishedAfter:after,maxResults:35});
+    const searches=[
+      {q:"Gunpla build review Gundam model kit",relevanceLanguage:"en",regionCode:"US"},
+      {q:"Gunpla live build Gundam model kit",relevanceLanguage:"en",regionCode:"US",order:"date"},
+      {q:"ガンプラ 製作 レビュー",relevanceLanguage:"ja",regionCode:"JP"},
+      {q:"ガンプラ 組み立て 塗装",relevanceLanguage:"ja",regionCode:"JP",order:"date"}
+    ];
+    let completed=0;
+    for(const query of searches){
+      let res;
+      try{res=await request("search.list",{...query,part:"snippet",type:"video",publishedAfter:after,maxResults:25});completed++;}
+      catch{continue;}
       for(const item of res?.items??[]){
-        const id=item.snippet?.channelId, itemId=item.id?.videoId;
+        const id=item.snippet?.channelId,itemId=item.id?.videoId;
         if(id===ownerId||!channelId.test(id||"")||!videoId.test(itemId||""))continue;
-        if(!found.has(id))found.set(id,{hits:new Set,languages:new Set});
-        found.get(id).hits.add(itemId);found.get(id).languages.add(relevanceLanguage);
+        if(!found.has(id))found.set(id,{hits:new Set(),languages:new Set()});
+        found.get(id).hits.add(itemId);found.get(id).languages.add(query.relevanceLanguage);
       }
     }
+    if(!completed)throw Error("YouTube search unavailable");
     const ids=[...found.keys()], eligible=[];
     for(let i=0;i<ids.length;i+=50){
       const r=await request("channels.list",{part:"snippet,statistics",id:ids.slice(i,i+50).join(",")});
       for(const c of r?.items??[]){
         const candidate=found.get(c.id);
         const n=c.statistics?.hiddenSubscriberCount?null:asCount(c.statistics?.subscriberCount);
-        if(candidate?.hits.size>=2&&stage(n,ownerSubscribers)==="Peer-size candidate")eligible.push({id:c.id,title:c.snippet?.title??null,subscribers:n,matchedVideos:candidate.hits.size,searchLanguages:[...candidate.languages],sizeDistance:Math.abs(Math.log(n/ownerSubscribers))});
+        if(!candidate||n==null||n>=1000)continue;
+        const country=/^[A-Z]{2}$/.test(c.snippet?.country??"")?c.snippet.country:null;
+        if(country&&country!=="US"&&country!=="JP")continue;
+        eligible.push({id:c.id,title:c.snippet?.title??null,subscribers:n,country,matchedVideos:candidate.hits.size,searchLanguages:[...candidate.languages],sizeDistance:Number.isFinite(ownerSubscribers)&&ownerSubscribers>0?Math.abs(Math.log(Math.max(n,1)/ownerSubscribers)):0});
       }
     }
-    return eligible.sort((a,b)=>b.matchedVideos-a.matchedVideos||a.sizeDistance-b.sizeDistance).slice(0,5);
+    eligible.sort((a,b)=>Number(!!b.country)-Number(!!a.country)||b.matchedVideos-a.matchedVideos||a.sizeDistance-b.sizeDistance);
+    const picks=[],known=new Set();
+    for(const lang of ["en","ja"])for(const item of eligible.filter(x=>x.searchLanguages.includes(lang)).slice(0,3))if(!known.has(item.id)){picks.push(item);known.add(item.id);}
+    return picks;
   }
-  return {leaders,lookup,median,summarize,read,stage,discoverPeers};
+  return {leaders,lookup,median,summarize,read,stage,discoverPeers,agePairs};
 })();
 if(typeof module!=="undefined")module.exports=HangarBenchmark;

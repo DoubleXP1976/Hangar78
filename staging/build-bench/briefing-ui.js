@@ -16,7 +16,12 @@ function changeView(next){
   el("earn").hidden=view!=="earn";
   drawBrief();
   if(view==="competitor")FieldRecon.mount(el("statsCompetitor"),true);
-  if(view==="details"&&state.channelInfo&&!state.lifetime){
+}
+function toggleStatsTools(button){
+  const tools=el("details"),show=button.getAttribute("aria-expanded")!=="true";
+  button.setAttribute("aria-expanded",String(show));tools.dataset.tools=show?"open":"closed";
+  button.textContent=show?"Hide lifetime reports & snapshot tools":"Open lifetime reports & snapshot tools";
+  if(show&&state.channelInfo&&!state.lifetime){
     const key=state.sessionEpoch+"|"+state.channelInfo.id;
     if(statsKey!==key&&!state.busy){statsKey=key;void refreshLifetime();}
   }
@@ -32,7 +37,8 @@ function drawBrief(){
     el("earnHistory").textContent=(state.earn||[]).map(e=>e.date+" · "+number(e.hours)+" qualified hours · "+number(e.shorts)+" qualified Shorts views · "+number(e.subs)+" subscribers").reverse().join("\n")||"No Studio Earn entries recorded.";
     H78Earn.render({mount:el("earnBench"),state,report,rolling,allowDerived:DERIVED_METRICS_APPROVED});void loadEarnRolling();return;
   }
-  if(view==="details"||view==="competitor")return;
+  if(view==="details"){void H78Stats.mount(el("statsComparePanel"));return;}
+  if(view==="competitor")return;
   const s=report && Briefing.summarize(report,weekly);
   const toolsOpen=el("kpiTools")?.open;
   panel.innerHTML='<header class="runner-hero"><div><p class="bench-kicker">HANGAR 78 · BUILD BENCH / '+(weekly?"02":"01")+'</p><h1>'+(weekly?"Weekly Debrief":"Daily Pulse")+'</h1></div><img src="runner-panel.svg" alt="" width="275" height="90"></header>';
@@ -121,7 +127,7 @@ async function loadEarnRolling(){
   }catch{}
 }
 function resetBrief(){
-  clearKpis();rolling=null;rollingKey="";statsKey="";el("fieldReconCompetitor")?.remove();
+  clearKpis();H78Stats.reset();rolling=null;rollingKey="";statsKey="";el("fieldReconCompetitor")?.remove();
   window.dispatchEvent(new Event("h78-session-ended"));
   ++briefRequest;report=Briefing.fixture();loadError="";formatError="";state.earn=[];state.posts=[];resetPostForm();
   el("earnForm").reset();el("earnHistory").textContent="";el("channelNameLabel").textContent="HANGAR 78";el("logoContainer").textContent="78";el("pullCount").textContent="Channel briefing";changeView("daily");

@@ -108,3 +108,13 @@ body{background:repeating-linear-gradient(90deg,#131d2d 0 1px,transparent 1px 64
 @media(max-width:390px){.score-layout{grid-template-columns:1fr}.score-badge b{display:inline-block;margin-right:10px}.runner-hero{min-height:85px}}
 #fieldReconCompetitor{margin-top:16px;border:1px solid #41648f;border-top:3px solid #72cde9;background:#142440}
 #reachReadStatus:empty{display:none}.inventory-grid button{font:inherit}
+#statsDiagnostic{background:#111f34;border:1px solid #49668e;border-top:3px solid #78dff6;padding:clamp(12px,3vw,23px)}
+#statsDiagnostic h2{margin:0 0 8px}#statsLegacyToggle{margin-top:10px}
+#details[data-station=competitor] #statsDiagnostic,#details[data-station=competitor] #statsLegacyToggle{display:none}
+#details[data-station=details]:not([data-tools=open]) :is(#appContent,#statsNavigation){display:none!important}
+.stats-toggle{display:flex;flex-wrap:wrap;gap:8px}.stats-toggle button,.stats-diagnostic-result>button{font:inherit;padding:6px 10px;color:#e9f4ff;background:#22385c;border:1px solid #587aa4;border-radius:4px}.stats-toggle [aria-pressed=true]{border-color:#ffcb55;color:#ffdd8c}.stats-read{border-left:4px solid #ffcb55;background:#203654;padding:10px 14px;margin:14px 0}.stats-read p{margin:4px 0}.stats-dates{color:#bbcee7;font-size:.83rem}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;margin-bottom:16px}
+.stat-compare{padding:10px;background:#182a45;border:1px solid #375a80}
+.stat-compare h3{margin:0 0 5px;font-size:1rem}.stat-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;font-size:.83rem;gap:2px 6px}.stat-line strong{color:#d7e6fb}.stat-line meter{grid-column:1/-1;width:100%;height:.65em;accent-color:#72d9f1}.stat-line:last-child meter{accent-color:#e6b36a}.stat-line meter::-webkit-meter-optimum-value{background:#72d9f1}.stat-line:last-child meter::-webkit-meter-optimum-value{background:#e6b36a}
+.stats-table{overflow-x:auto;margin:8px 0}.stats-table table th,.stats-table table td{text-align:left;white-space:normal;padding:6px 8px}.stats-table tbody th{min-width:105px}
+.inventory-retention{margin-top:12px;padding:10px;background:#10223b;border:1px solid #5787ad;border-top:3px solid #72d9f1}.inventory-retention h3{margin:0 0 8px;color:#e9f4ff}.inventory-retention p{font-size:.85rem;margin:7px 0}.inventory-retention button{margin:3px}.inventory-retention svg{max-width:100%}

@@ -13,6 +13,12 @@ const H78Earn=(()=>{
     {id:"shorts",report:"SHORTS",name:"Shorts",unit:"engaged views",metric:"engagedViews"}
   ];
   const scenarios=[["low","Low",75],["base","Base",100],["high","High",125]];
+  const quickRates=Object.freeze([["Low",0.50],["Middle",1],["High",2]]);
+  const demoVolume=10000;
+  function quickIllustration(volume){
+    if(!Number.isSafeInteger(volume)||volume<0||volume>1e9)return [];
+    return quickRates.map(([name,rpm])=>({name,rpm,volume,illustratedUsd:volume/1000*rpm}));
+  }
   const criteria=[
     ["subs","Subscribers","subs"],
     ["hours","Qualified public watch hours","hours"],
@@ -25,7 +31,7 @@ const H78Earn=(()=>{
   const quarters=["Jan–Mar","Apr–Jun","Jul–Sep","Oct–Dec"];
   const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
   const empty=()=>({quarterTargets:{},multipliers:Object.fromEntries(scenarios.map(([id,,val])=>[id,val])),rpm:{},volume:{}});
-  const UI={owner:null,when:null,tier:"ads"};
+  const UI={owner:null,when:null,tier:"ads",quickVolume:demoVolume,quickType:"standard"};
   function node(parent,tag,text="",cls=""){
     const e=document.createElement(tag);
     if(text)e.textContent=text;
@@ -137,11 +143,11 @@ const H78Earn=(()=>{
     const days=dayGap(deadline,today)+1;
     return "Needs "+fmt(Math.max(0,target-current)*7/days)+" "+unit+"/week through "+deadline;
   }
-  function render({mount,state,report,rolling,asOf,allowDerived=false}){
+  function render({mount,state,report,rolling,asOf,allowDerived=false,capture}){
     if(!mount)return;
     const owner=validOwner(state), today=statusDay(asOf)?asOf:H.pacificToday();
     const waiting=owner&&!report?"Loading authenticated Analytics…":"";
-    if(UI.owner!==owner||!UI.when){UI.owner=owner;UI.when=effectiveQuarter(today);UI.tier="ads";}
+    if(UI.owner!==owner||!UI.when){UI.owner=owner;UI.when=effectiveQuarter(today);UI.tier="ads";UI.quickVolume=demoVolume;UI.quickType="standard";}
     let settings=retained(owner);
     const channel=owner?state.channelInfo:null;
     const latest=latestEarn(owner?state.earn:[],today), subCount=good(channel?.subscriberCount)?channel.subscriberCount:null;
@@ -151,6 +157,10 @@ const H78Earn=(()=>{
     const automaticTrailing=owner&&(!rolling?.channelId||rolling.channelId===owner)&&good(rolling?.total)&&statusDay(rolling.asOf)&&rolling.asOf<=today?rolling:null;
     const trailing=savedTrailing??automaticTrailing;
     const trailingHours=good(trailing?.total)?trailing.total:null;
+    // Reuse the existing owner-scoped form, its event listener, and its entered values.
+    // Keep node references before replacing the layout, including when redrawing Earn.
+    const earnForm=capture?.form||document.getElementById("earnForm");
+    const earnHistory=capture?.history||document.getElementById("earnHistory");
     mount.replaceChildren();
     function save(next,status,refresh){
       if(validOwner(state)!==owner)return;
@@ -181,7 +191,25 @@ const H78Earn=(()=>{
       if(UI.tier==="ads"){src.append(document.createTextNode(" · "));link(src,"February 2027 requirements",futurePage);}
     }
     const mile=section(mount,"01 / ELIGIBILITY","Monetization milestone tracker");
-    drawMilestones(node(mile,"div"));
+    const columns=node(mile,"div","","earn-milestone-layout");
+    drawMilestones(node(columns,"div","","earn-milestone-readings"));
+    const spot=node(columns,"aside","","earn-capture");
+    node(spot,"h3","Update qualified counts");
+    note(spot,"Open Studio Earn, then enter the three counts from that screen and save them as one dated reading. Nothing is read automatically.");
+    const openStudio=link(spot,"Open YouTube Studio Earn",owner?"https://studio.youtube.com/channel/"+owner+"/monetization":"https://studio.youtube.com/");
+    openStudio.className="earn-open-studio";openStudio.target="_blank";openStudio.rel="noopener noreferrer";
+    if(earnForm){
+      spot.append(earnForm);
+      earnForm.hidden=!owner;
+      const date=earnForm.elements.namedItem("date");
+      if(date&&!date.value)date.value=today;
+    }
+    if(!owner)note(spot,"Connect the channel to record counts for it here.");
+    if(earnHistory){
+      const history=node(spot,"details","","earn-capture-history");
+      node(history,"summary","Saved Studio Earn readings");
+      history.append(earnHistory);
+    }
     const progress=node(mile,"details","","earn-forecast");
     node(progress,"summary","Qualified progress readings (optional)");
     const forecastStatus=note(progress,latest?"Open for an observed pace check.":"No Studio Earn history entered. Ordinary Analytics never fills this check.");
@@ -253,20 +281,48 @@ const H78Earn=(()=>{
     }
     drawQuarter();
     const revenue=section(mount,"03 / WHAT-IF","Revenue scenarios");
-    note(revenue,"Not a prediction or an eligibility check. Estimated revenue = comparable views ÷ 1,000 × your RPM × the scenario’s volume multiplier. Figures are USD for a 30-day scenario, not a payout. The measured baseline is converted to 30 days (reported 28-day volume × 30 ÷ 28).");
-    note(revenue,"Enter your own format-level USD RPM from YouTube Studio or a clearly hypothetical rate. Blank means unknown, not $0; CPM is not RPM. Use total views for uploads and live/replays and engaged views for Shorts. RPM can include ads, Premium and other reported revenue.");
-    const base=revenueInputs(owner&&!allowDerived?null:weekly);
-    const form=node(revenue,"form","","earn-revenue-form");
+    const quick=node(revenue,"div","","earn-quick");
+    node(quick,"h3","Quick 30-day illustration");
+    note(quick,"Starts with an arbitrary example: 10,000 views and three round assumed RPMs. These numbers are not channel data, niche rates, predictions, or payouts.");
+    const quickInputs=node(quick,"div","","earn-quick-inputs");
+    const viewLabel=node(quickInputs,"label","Count type","earn-control");
+    const viewType=node(viewLabel,"select");viewType.setAttribute("aria-label","Illustration count type");
+    for(const [v,name] of [["standard","Uploads or live: total views"],["shorts","Shorts: engaged views"]]){
+      const o=node(viewType,"option",name);o.value=v;
+    }
+    viewType.value=UI.quickType;
+    const q=input(quickInputs,"Views in 30 days","quick-views",UI.quickVolume,1e9);
+    q.setAttribute("aria-label","Illustration views in 30 days");
+    const quickCards=node(quick,"div","","earn-quick-cards");
+    quickCards.setAttribute("aria-live","polite");
+    const quickSource=note(quick,"");
+    function paintQuick(){
+      quickCards.replaceChildren();
+      const v=fieldValue(q), rows=quickIllustration(v===null?demoVolume:v);
+      const unit=viewType.value==="shorts"?"engaged views":"views";
+      quickSource.textContent=!rows.length?"Enter a whole view count from 0 to 1 billion.":(v===null||v===demoVolume?"Example volume: ":"Entered illustration volume: ")+fmt(rows[0].volume)+" "+unit+". Math: "+unit+" ÷ 1,000 × assumed RPM. USD.";
+      for(const r of rows){
+        const card=node(quickCards,"div","","earn-quick-card");
+        node(card,"strong",r.name+" · "+usd(r.rpm)+" assumed RPM");
+        node(card,"b",usd(r.illustratedUsd));
+      }
+    }
+    q.oninput=()=>{UI.quickVolume=fieldValue(q);paintQuick();};viewType.onchange=()=>{UI.quickType=viewType.value;paintQuick();};paintQuick();
+    const advanced=node(revenue,"details","","earn-advanced");
+    node(advanced,"summary","Adjust detailed assumptions by format");
+    note(advanced,"Enter format-level USD RPM from Studio or your own hypothetical rates. Blank means unknown, not $0; CPM is not RPM. Use total views for uploads and live/replays and engaged views for Shorts.");
+    const base=revenueInputs(owner&&allowDerived?weekly:null);
+    const form=node(advanced,"form","","earn-revenue-form");
     const rpms=Object.fromEntries(base.map(f=>[f.id,input(form,f.name+" RPM (USD)",f.id,settings.rpm[f.id],1000,"0.01")]));
     const volumes=Object.fromEntries(base.map(f=>[f.id,input(form,f.name+" assumed "+f.unit+" / 30 days", "vol-"+f.id,settings.volume[f.id],1e9)]));
-    const multipliers=Object.fromEntries(scenarios.map(([id,name])=>[id,input(form,name+" volume (% of recent)","m-"+id,settings.multipliers[id],500,"1")]));
+    const multipliers=Object.fromEntries(scenarios.map(([id,name])=>[id,input(form,name+" volume (% of assumption)","m-"+id,settings.multipliers[id],500,"1")]));
     const run=node(form,"button","Update scenarios");run.type="submit";
     const status=node(form,"span","","earn-note");status.setAttribute("role","status");
-    note(revenue,"Optional assumed volumes replace the measured baseline for that format. A blank uses measured volume when available; a missing rate or volume stays unknown.");
-    if(weekly?.current.length===28&&(!owner||allowDerived)){
-      note(revenue,(owner?"YouTube Analytics":"Synthetic demo")+" baseline: "+weekly.current.at(-1)+" to "+weekly.current[0]+" (Pacific time). Only format metrics with reconciled date coverage are used.");
-    }else note(revenue,owner&&!allowDerived?"Enter your own 30-day volumes. Connecting your API data to a revenue projection requires separate YouTube approval.":"No complete dated baseline available. Missing metrics appear as —.");
-    const tableHost=node(revenue,"div","","earn-table-wrap");
+    note(advanced,"Optional volumes are 30-day assumptions. Blank stays unknown unless an approved measured baseline is available. Missing rate or volume stays unknown.");
+    if(weekly?.current.length===28&&owner&&allowDerived){
+      note(advanced,"Approved YouTube Analytics baseline: "+weekly.current.at(-1)+" to "+weekly.current[0]+" (Pacific time), normalized ×30/28 after date reconciliation.");
+    }else note(advanced,"No automatic channel revenue forecast. This calculator does not use API data unless the separate YouTube approval is verified.");
+    const tableHost=node(advanced,"div","","earn-table-wrap");
     function paint(){
       tableHost.replaceChildren();
       const table=node(tableHost,"table","","earn-scenario-table");
@@ -298,6 +354,6 @@ const H78Earn=(()=>{
     const info=node(revenue,"p","","earn-note");link(info,"YouTube: how RPM is calculated",moneyPage);
     note(revenue,"Plans, quarter targets and RPM assumptions stay in this browser for the connected channel and are not included in snapshot backups. No account or revenue permissions are requested.");
   }
-  return {thresholds,latestEarn,weeklyPace,revenueInputs,scenarioVolumes,scenarioResult,coerce,effectiveQuarter,monthEnds,gapPace,render};
+  return {quickIllustration,thresholds,latestEarn,weeklyPace,revenueInputs,scenarioVolumes,scenarioResult,coerce,effectiveQuarter,monthEnds,gapPace,render};
 })();
 if(typeof module!=="undefined")module.exports=H78Earn;

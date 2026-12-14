@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-build-bench.2</title>
+<title>HANGAR 78 Analytics Tracker — G.05-build-bench.3</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -199,8 +199,8 @@
   .compare-grade-row:last-child { border-bottom:none; }
   .compare-mini-grade { font-weight:800; font-size:16px; width:26px; text-align:center; }
 </style>
-<link rel="stylesheet" href="briefing.css">
-<link rel="stylesheet" href="forecast-view.css">
+<link rel="stylesheet" href="briefing.css?r=3">
+<link rel="stylesheet" href="forecast-view.css?r=3">
 </head>
 <body>
 
@@ -210,7 +210,7 @@
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.05-build-bench.2</span>
+        <span class="version-badge" id="versionBadge">G.05-build-bench.3</span>
         <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Version G.04 · Live API<br>Development briefing</div></div>
       </div>
       <div class="sub" id="pullCount">Channel briefing</div>
@@ -255,7 +255,7 @@
   <label>Subscribers <input type="number" name="subs" min="0" required></label>
   <button>Save dated entry</button></form><p id="earnHistory"></p></section>
 
-  <section id="details" hidden><p class="bench-kicker">REFERENCE STATION</p><h1 id="detailsTitle">Stats</h1><p id="detailHint">Connect your channel to use date filters, traffic details, snapshots and backups.</p><nav id="statsNavigation" aria-label="Stats sections"><a href="#statsLifetime">Lifetime</a><a href="#statsSnapshots">New snapshot</a><a href="#dashboardArea">Saved stats &amp; traffic</a></nav><div id="appContent" style="display:none; flex-direction:column; gap:20px;">
+  <section id="details" hidden><p class="bench-kicker">REFERENCE STATION</p><h1 id="detailsTitle">Stats</h1><p id="detailHint">Connect your channel to use date filters, traffic details, snapshots and backups.</p><section id="statsDiagnostic"><p class="bench-kicker">H78 / PERFORMANCE BRIEF</p><h2>What changed on your channel</h2><div id="statsComparePanel"></div></section><button type="button" class="btn" id="statsLegacyToggle" aria-expanded="false" onclick="toggleStatsTools(this)">Open lifetime reports &amp; snapshot tools</button><nav id="statsNavigation" aria-label="Stats sections"><a href="#statsLifetime">Lifetime</a><a href="#statsSnapshots">New snapshot</a><a href="#dashboardArea">Saved stats &amp; traffic</a></nav><div id="appContent" style="display:none; flex-direction:column; gap:20px;">
     <div class="card lifetime-card" id="statsLifetime">
       <div class="sectiontitle" style="display:flex;align-items:center;gap:6px;justify-content:space-between;">
         <span>🏆 Lifetime / All-Time Baseline</span>
@@ -327,7 +327,7 @@
 <script src="./g05-analytics.js"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-build-bench.2";
+const APP_VERSION = "G.05-build-bench.3";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -846,9 +846,9 @@ async function resolveChannelByHandle(handle) {
   });
 }
 
-async function fetchRecentVideoStats(uploadsPlaylistId, daysBack) {
-  if (!uploadsPlaylistId) return { videos: [], incomplete: true };
-  const cutoff=Date.now()-daysBack*86400000;
+async function fetchRecentVideoStats(uploadsPlaylistId, daysBack, now=Date.now()) {
+  if (!uploadsPlaylistId) return { videos: [], incomplete: true, rows: [] };
+  const cutoff=now-daysBack*86400000;
   const recent=new Map(); let pageToken;
   for(let i=0;i<4;i++){
     const r=await apiCallWithRetry(()=>gapi.client.youtube.playlistItems.list({part:'contentDetails',playlistId:uploadsPlaylistId,maxResults:50,pageToken}));
@@ -860,13 +860,20 @@ async function fetchRecentVideoStats(uploadsPlaylistId, daysBack) {
     const dated=(r.result.items||[]).filter(x=>x.contentDetails?.videoPublishedAt);
     if(!pageToken||dated.length && dated.every(x=>Date.parse(x.contentDetails.videoPublishedAt)<cutoff)){pageToken=null;break;}
   }
-  const ids=[...recent.keys()], videos=[];
+  const ids=[...recent.keys()], videos=[], detail=[];
   for(let i=0;i<ids.length;i+=50){
-    const r=await apiCallWithRetry(()=>gapi.client.youtube.videos.list({part:'snippet,statistics',id:ids.slice(i,i+50).join(',')}));
-    for(const v of r.result.items||[])if(v.snippet?.title)videos.push({title:v.snippet.title,date:recent.get(v.id),views:v.statistics?.viewCount==null?null:Number(v.statistics.viewCount)});
+    const r=await apiCallWithRetry(()=>gapi.client.youtube.videos.list({part:'snippet,status,statistics,liveStreamingDetails',id:ids.slice(i,i+50).join(',')}));
+    for(const v of r.result.items||[]){
+      if(v.status?.privacyStatus!=="public"||v.snippet?.liveBroadcastContent!=="none"||!recent.has(v.id))continue;
+      if(v.liveStreamingDetails?.actualStartTime&&!v.liveStreamingDetails?.actualEndTime)continue;
+      const stats=v.statistics?.viewCount;
+      const views=typeof stats==="string"&&/^\d+$/.test(stats)&&Number.isSafeInteger(Number(stats))?Number(stats):null;
+      detail.push(v);
+      if(v.snippet?.title)videos.push({title:v.snippet.title,date:recent.get(v.id),views});
+    }
   }
   videos.sort((a,b)=>b.date.localeCompare(a.date));
-  return {videos,incomplete:Boolean(pageToken)||videos.length!==ids.length};
+  return {videos,incomplete:Boolean(pageToken)||detail.length!==ids.length,rows:HangarBenchmark.summarize(detail,now).rows};
 }
 
 async function runCompetitorComparison() {
@@ -878,15 +885,17 @@ async function runCompetitorComparison() {
   setCompareStatus('info', `Looking up ${input}…`);
   try {
     const theirs = await resolveChannelByHandle(input);
+    if(theirs.id===state.channelInfo.id)throw Error('Choose a different public channel to compare.');
+    const now=Date.now();
     setCompareStatus('info', `Found ${theirs.title} — pulling recent video stats…`);
     const [my28, their28] = await Promise.all([
-      fetchRecentVideoStats(state.channelInfo.uploadsPlaylistId, 28),
-      fetchRecentVideoStats(theirs.uploadsPlaylistId, 28),
+      fetchRecentVideoStats(state.channelInfo.uploadsPlaylistId, 28, now),
+      fetchRecentVideoStats(theirs.uploadsPlaylistId, 28, now),
     ]);
     state.competitorResult = {
       mine: { ...state.channelInfo, recent28: my28 },
       theirs: { ...theirs, recent28: their28 },
-      comparedAt: new Date().toISOString(),
+      comparedAt: new Date(now).toISOString(),
     };
     setCompareStatus('ok', `Comparison ready: HANGAR 78 vs. ${theirs.title}`);
     render();
@@ -928,7 +937,22 @@ function renderCompetitorComparison() {
       ${chan.recent28.incomplete?'<p>Coverage may be incomplete.</p>':''}
       ${rows?`<ul>${rows}</ul>`:'<p>No public videos returned for this window.</p>'}</details></div>`;
   }
+  const escape=H78G05.escapeHTML;
+  const pairs=HangarBenchmark.agePairs(mine.recent28,theirs.recent28);
+  const verified=pairs.filter(({a})=>a.kind==="Live replay");
+  const rows=pairs.map(({a,b})=>`<tr><td>${escape(a.kind)}</td><td><a href="https://www.youtube.com/watch?v=${escape(a.id)}" target="_blank" rel="noopener noreferrer">${escape(a.title||a.id)}</a><br>${fmt(a.ageDays)} days · ${fmt(a.views)} views</td><td><a href="https://www.youtube.com/watch?v=${escape(b.id)}" target="_blank" rel="noopener noreferrer">${escape(b.title||b.id)}</a><br>${fmt(b.ageDays)} days · ${fmt(b.views)} views</td></tr>`).join('');
+  const advice=verified.length>=3
+    ?"Start with the verified replay pairs. Look for a clearer build promise in the strongest titles and thumbnails, then test one change on your next stream. Public view counts don’t show what drove clicks or watch time."
+    :verified.length
+      ?"Use the replay matches as examples, not a verdict. Collect at least three verified replay pairs before changing your stream strategy."
+      :pairs.length
+        ?"Use the titles as research leads only. These pairs can mix Shorts and edited uploads; don’t treat the view gap as a format or packaging result."
+        :"No comparable public pairs returned. Try a more active channel or compare again after recent videos have had a week to gather views.";
   el.innerHTML=`<div class="compare-grid">${col('mine',mine)}${col('theirs',theirs)}</div>
+    <section aria-label="Age-matched public comparison"><h3>Compare videos at similar ages</h3>
+    <p><strong>What I’d do next:</strong> ${advice}</p>
+    ${rows?`<div style="overflow-x:auto"><table><thead><tr><th>Format</th><th>${escape(mine.title||'Your channel')}</th><th>${escape(theirs.title||'Compared channel')}</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
+    <p>One match per video, within 3 days of age, for videos aged 7–27 days. Non-replays remain unclassified. These are lifetime public views at lookup, not historical totals at an exact day.</p></section>
     <p class="not-available">Public counts at lookup, not views earned during the last 28 days. Uploads can mix formats. Other channels’ CTR, retention and watch time are private.</p>`;
 }
 
@@ -1538,20 +1562,21 @@ function render() {
   }
 }
 </script>
-<script src="coverage-api.js"></script>
-<script src="briefing.js"></script>
-<script src="posts-csv.js"></script>
-<script src="posts.js"></script>
-<script src="evidence.js"></script>
-<script src="kpi.js"></script>
-<script src="reach-reporting.js"></script>
-<script src="kpi-ui.js"></script>
-<script src="trend-chart.js"></script>
-<script src="benchmark-public.js"></script>
-<script src="field-recon.js"></script>
-<script src="forecast-view.js"></script>
-<script src="bench-score.js"></script>
-<script src="content-library.js"></script>
-<script src="briefing-ui.js"></script>
+<script src="coverage-api.js?r=3"></script>
+<script src="briefing.js?r=3"></script>
+<script src="posts-csv.js?r=3"></script>
+<script src="posts.js?r=3"></script>
+<script src="evidence.js?r=3"></script>
+<script src="kpi.js?r=3"></script>
+<script src="reach-reporting.js?r=3"></script>
+<script src="kpi-ui.js?r=3"></script>
+<script src="trend-chart.js?r=3"></script>
+<script src="benchmark-public.js?r=3"></script>
+<script src="field-recon.js?r=3"></script>
+<script src="forecast-view.js?r=3"></script>
+<script src="bench-score.js?r=3"></script>
+<script src="content-library.js?r=3"></script>
+<script src="stats-diagnostic.js?r=3"></script>
+<script src="briefing-ui.js?r=3"></script>
 </body>
 </html>

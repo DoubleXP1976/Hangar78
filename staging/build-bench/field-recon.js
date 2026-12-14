@@ -146,33 +146,42 @@ const FieldRecon = (() => {
         add(out,"p","Videos aged 7–27 days at this pull; shown views are lifetime public counts as of this pull, not a reconstructed first-week total. At least 3 public replay counts are needed. Last 50 uploads sampled per channel. Competitor private CTR, retention, watch hours and viewer countries aren't available here.");
         const go=add(out,"button","Find channels closer to my size");
         go.type="button";go.className="btn";
-        const found=add(out,"div");found.setAttribute("role","status");
+        const found=add(out,"div");found.setAttribute("role","status");let pairTicket=0;
         go.onclick=async()=>{
           if(!active())return;
-          go.disabled=true;found.textContent="Searching recent English and Japanese Gunpla uploads…";
+          go.disabled=true;found.textContent="Searching recent Gunpla uploads in the United States and Japan…";
           try{
             const current=reads[0]?.reader?.subscribers;
             const peers=await HangarBenchmark.discoverPeers(request,connected,current);
             if(!active())return;
             found.replaceChildren();
-            if(!peers.length)add(found,"p","No verified peer passed both the size and recent-topic checks in this search. It isn’t an exhaustive search.");
+            if(!peers.length)add(found,"p","No matching channels with a public count under 1,000 were returned. This search isn’t exhaustive.");
             else {
-              const pair=[];
-              for(const p of peers){
-                if(!active())return;
-                let reading;
-                try{reading=await HangarBenchmark.read(p.id,request,{maxPages:1});}catch{}
-                pair.push({p,reading});
-              }
-              if(!active())return;
-              const replay=x=>x?.groups?.["Live replay"];
               const baseline=reads[0]?.reader;
-              table(found,["Candidate","Public subscribers","Median public replay views","Replay sample"],[
-                [baseline?.title||"Your channel",fmt(baseline?.subscribers,0),fmt(replay(baseline)?.medianLifetimeViews,0),fmt(replay(baseline)?.countWithViews,0)],
-                ...pair.map(({p,reading})=>[p.title||p.id,fmt(p.subscribers,0),fmt(replay(reading)?.medianLifetimeViews,0),fmt(replay(reading)?.countWithViews,0)])
-              ]);
+              const list=add(found,"ul");const match=add(found,"div");
+              for(const p of peers){
+                const li=add(list,"li");
+                const link=add(li,"a",p.title||p.id);link.href="https://www.youtube.com/channel/"+p.id;link.target="_blank";link.rel="noopener noreferrer";
+                add(li,"span"," · "+fmt(p.subscribers,0)+" subscribers · "+(p.country?"Declared country: "+(p.country==="US"?"United States":"Japan"):"Country not declared")+" · "+p.searchLanguages.map(x=>x==="ja"?"Japanese":"English (US)").join(" / ")+" search lead · "+p.matchedVideos+" matching "+(p.matchedVideos===1?"video":"videos")+" ");
+                const choose=add(li,"button","Compare");choose.type="button";
+                choose.onclick=async()=>{
+                  const ticket=++pairTicket;choose.disabled=true;match.textContent="Loading public videos for "+(p.title||p.id)+"…";
+                  try{
+                    const reading=await HangarBenchmark.read(p.id,request,{maxPages:1});
+                    if(!active()||ticket!==pairTicket)return;
+                    match.replaceChildren();
+                    add(match,"h3",(baseline?.title||"Your channel")+" vs. "+(reading.title||p.title||p.id));
+                    const pairs=HangarBenchmark.agePairs(baseline,reading);
+                    if(!pairs.length)add(match,"p","No comparable public view pairs returned in this scan. Try the direct channel comparison for raw counts.");
+                    else table(match,["Format","Your video","Age (days)","Public views","Their video","Age (days)","Public views"],pairs.map(({a,b})=>[a.kind,a.title||a.id,fmt(a.ageDays,1),fmt(a.views,0),b.title||b.id,fmt(b.ageDays,1),fmt(b.views,0)]));
+                    add(match,"p","Pairs are closest observed age within 3 days, each video used once. Videos aged 7–27 completed days; views are lifetime public counts at lookup, not historical first-week figures. Non-replays may mix Shorts and edits.");
+                  }catch{if(active()&&ticket===pairTicket)match.textContent="Could not load public comparison for this channel.";}
+                  finally{if(active())choose.disabled=false;}
+                };
+              }
             }
-            add(found,"p","Candidates are 0.5–5× your public subscriber count, with at least two distinct matched videos in the bounded 90-day search. Search language is not viewer location. Results are leads, not global ranks.");
+            add(found,"p","Public count under 1,000 and at least one relevant result in the previous 90 days. Search markets help discovery, not proof of creator or viewer location. Country is only shown when declared on the channel; results aren’t exhaustive.");
+
           }catch{if(active())found.textContent="Peer discovery is unavailable right now; public watchlist results are not affected.";}
           finally{if(active())go.disabled=false;}
         };
