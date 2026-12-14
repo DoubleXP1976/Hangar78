@@ -182,3 +182,4 @@ body{background:repeating-linear-gradient(90deg,#131d2d 0 1px,transparent 1px 64
 #posts .inventory-action{font-size:.82rem;min-height:41px;border-color:#7ac9db;background:#203b50;color:#e2f9ff;padding:.44rem .7rem;border-radius:5px}
 #posts .inventory-action:hover,#posts .inventory-filter:hover{border-color:#ffe2b2}
 @media(max-width:548px){.inventory-controls{grid-template-columns:1fr}.inventory-order{justify-self:start}.inventory-grid{grid-template-columns:minmax(0,1fr)}}
+.format-signals{margin:.65rem 0}.format-signals h3{margin:0}.format-signals ul{margin:.4rem 0;padding-left:1.2rem}.format-signals li{margin:.25rem 0}.format-signals small{color:var(--bench-muted)}

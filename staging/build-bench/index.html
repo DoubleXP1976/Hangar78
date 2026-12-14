@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-build-bench.6</title>
+<title>HANGAR 78 Analytics Tracker — G.05-build-bench.7</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -199,9 +199,9 @@
   .compare-grade-row:last-child { border-bottom:none; }
   .compare-mini-grade { font-weight:800; font-size:16px; width:26px; text-align:center; }
 </style>
-<link rel="stylesheet" href="briefing.css?r=6">
-<link rel="stylesheet" href="compare.css?r=6">
-<link rel="stylesheet" href="forecast-view.css?r=6">
+<link rel="stylesheet" href="briefing.css?r=7">
+<link rel="stylesheet" href="compare.css?r=7">
+<link rel="stylesheet" href="forecast-view.css?r=7">
 </head>
 <body>
 
@@ -211,7 +211,7 @@
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.05-build-bench.6</span>
+        <span class="version-badge" id="versionBadge">G.05-build-bench.7</span>
         <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Version G.04 · Live API<br>Development briefing</div></div>
       </div>
       <div class="sub" id="pullCount">Channel briefing</div>
@@ -331,7 +331,7 @@
 <script src="./g05-analytics.js"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-build-bench.6";
+const APP_VERSION = "G.05-build-bench.7";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -683,7 +683,7 @@ async function fetchContentTypes(start,end,raw=false) {
   // Separate channel-wide report, not sums of the ranked top-video sample.
   start=start<'2019-01-01'?'2019-01-01':start;
   if(start>end)return {};
-  const epoch=state.sessionEpoch,id=state.channelInfo?.id,rows=[];const seen=new Set();const headerViews=[];const shapes={exact:0,normalized:0,missing:0,unrecognized:0};
+  const epoch=state.sessionEpoch,id=state.channelInfo?.id,rows=[];const seen=new Set(),ambiguous=new Set();const headerViews=[];const shapes={exact:0,normalized:0,missing:0,unrecognized:0};
   let withSubs=true;
   for(let i=0;i<100;i++) {
     const load=full=>queryAnalytics({...H78Coverage.formatRequest(start,end,true,full),startIndex:i*200+1});
@@ -695,10 +695,12 @@ async function fetchContentTypes(start,end,raw=false) {
     const page=norm.rows;
     headerViews.push(norm.diagnostics.hasFormat);
     for(const key of Object.keys(shapes))shapes[key]+=norm.diagnostics.typeShapes[key];
-    for(const row of page){const key=row.day+'|'+row.creatorContentType;if(seen.has(key))throw Error('Duplicate content report row');seen.add(key);rows.push(row);}
+    for(const row of page){const key=row.day+'|'+row.creatorContentType;if(seen.has(key)){ambiguous.add(key);continue;}seen.add(key);rows.push(row);}
     if((rep.rows||[]).length<200){
-      rows.formatDiagnostics={headerPresent:headerViews.every(Boolean),typeShapes:shapes,pages:headerViews.length};
-      return raw?rows:H78G05.classifyRows(rows);
+      if(!raw&&ambiguous.size)throw Error('Duplicate content report row');
+      const retained=rows.filter(r=>!ambiguous.has(r.day+'|'+r.creatorContentType));
+      retained.formatDiagnostics={headerPresent:headerViews.every(Boolean),typeShapes:shapes,pages:headerViews.length,ambiguous:ambiguous.size};
+      return raw?retained:H78G05.classifyRows(retained);
     }
   }
   throw Error('Content report page limit reached; incomplete data omitted');
@@ -1558,22 +1560,22 @@ function render() {
   }
 }
 </script>
-<script src="coverage-api.js?r=6"></script>
-<script src="briefing.js?r=6"></script>
-<script src="posts-csv.js?r=6"></script>
-<script src="posts.js?r=6"></script>
-<script src="evidence.js?r=6"></script>
-<script src="kpi.js?r=6"></script>
-<script src="reach-reporting.js?r=6"></script>
-<script src="kpi-ui.js?r=6"></script>
-<script src="trend-chart.js?r=6"></script>
-<script src="benchmark-public.js?r=6"></script>
-<script src="compare-view.js?r=6"></script>
-<script src="field-recon.js?r=6"></script>
-<script src="forecast-view.js?r=6"></script>
-<script src="bench-score.js?r=6"></script>
-<script src="content-library.js?r=6"></script>
-<script src="stats-diagnostic.js?r=6"></script>
-<script src="briefing-ui.js?r=6"></script>
+<script src="coverage-api.js?r=7"></script>
+<script src="briefing.js?r=7"></script>
+<script src="posts-csv.js?r=7"></script>
+<script src="posts.js?r=7"></script>
+<script src="evidence.js?r=7"></script>
+<script src="kpi.js?r=7"></script>
+<script src="reach-reporting.js?r=7"></script>
+<script src="kpi-ui.js?r=7"></script>
+<script src="trend-chart.js?r=7"></script>
+<script src="benchmark-public.js?r=7"></script>
+<script src="compare-view.js?r=7"></script>
+<script src="field-recon.js?r=7"></script>
+<script src="forecast-view.js?r=7"></script>
+<script src="bench-score.js?r=7"></script>
+<script src="content-library.js?r=7"></script>
+<script src="stats-diagnostic.js?r=7"></script>
+<script src="briefing-ui.js?r=7"></script>
 </body>
 </html>

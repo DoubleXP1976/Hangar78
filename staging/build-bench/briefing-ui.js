@@ -54,18 +54,28 @@ function drawBrief(){
   if(toolsOpen&&el("kpiTools"))el("kpiTools").open=true;
   if(curveRead)renderCurve(curveRead);
   let cards="",missingFormat=false;
+  const formatWindow=weekly?"weekly":"daily";
   for(const [key,label] of Object.entries(Briefing.formats)){
-    const exact=report.formatPeriods?.[weekly?"weekly":"daily"]?.[key];
+    const exact=report.formatPeriods?.[formatWindow]?.[key];
     const f=now?.totals[key];
     const use=(metric)=>f?.[metric]??exact?.[metric]??null;
     const usedPeriod=exact&&["views",key==="SHORTS"?"engagedViews":"estimatedMinutesWatched"].some(m=>f?.[m]==null&&exact[m]!=null);
+    const proof=report.formatSources?.[formatWindow]?.[key];
+    const older=!weekly&&use("views")==null?report.formatPeriods?.weekly?.[key]?.views:null;
     if(!f && !["SHORTS","LIVE_STREAM","VIDEO_ON_DEMAND"].includes(key))continue;
     if(["SHORTS","LIVE_STREAM","VIDEO_ON_DEMAND"].includes(key)&&(use("views")==null||use(key==="SHORTS"?"engagedViews":"estimatedMinutesWatched")==null))missingFormat=true;
     const minutes=use("estimatedMinutesWatched");
     const metric=key==="SHORTS"?number(use("engagedViews"))+" engaged views":number(minutes==null?null:minutes/60)+" watch hours";
-    cards+=`<section><h3>${label}</h3><b>${use("views")==null?"Not reported":number(use("views"))+" views"}</b><p>${metric}</p>${usedPeriod?"<small>YouTube period total</small>":""}</section>`;
+    cards+=`<section><h3>${label}</h3><b>${use("views")==null?(report.formatsPending?"Checking…":"Not reported"):number(use("views"))+" views"}</b><p>${metric}</p>${usedPeriod?"<small>"+(proof?"YouTube playback report / period totals":"YouTube period total")+"</small>":Number.isFinite(older)?"<small>Separate 28-day report: "+number(older)+" views</small>":""}</section>`;
   }
   panel.insertAdjacentHTML("beforeend",`<div class="formats">${cards}</div><small>${report.formatsPending?"Checking format reports…":formatError|| (now?.reconciled?"Reported format views match channel views.":"Daily format coverage is incomplete; exact-period totals are shown where returned.")} Live includes replay where reported together.</small>`);
+  const signals=report.formatSignals?.[formatWindow];
+  if(missingFormat&&signals&&(signals.live||signals.feed)){
+    const items=[];
+    if(signals.live){const r=signals.live;items.push("<li><strong>While streams were live:</strong> "+number(r.views)+" views · "+number(Number.isFinite(r.estimatedMinutesWatched)?r.estimatedMinutesWatched/60:null)+" watch hours (no replays).</li>");}
+    if(signals.feed){const r=signals.feed;items.push("<li><strong>Shorts feed:</strong> "+number(r.views)+" views · "+number(r.engagedViews)+" engaged views (feed only).</li>");}
+    panel.insertAdjacentHTML("beforeend","<section class='bench-chart format-signals'><h3>What YouTube could verify for these dates</h3><ul>"+items.join("")+"</ul><small>These are narrower reports, not full totals for a content format.</small></section>");
+  }
   if((formatError||missingFormat)&&!report.formatsPending&&state.isSignedIn)panel.insertAdjacentHTML("beforeend","<button onclick='loadBrief()'>Retry format reports</button>");
   const diagnostics=report.rows?.formatDiagnostics;
   if(diagnostics||report.formatChecks){
@@ -73,7 +83,7 @@ function drawBrief(){
     t.textContent="Format report coverage";d.append(t);
     const line=document.createElement("p");
     const coverage=now?.knownShare;
-    line.textContent=(Number.isFinite(coverage)?"Classified share of reconciled views: "+number(100*coverage)+"%. ":"The report could not verify the classified share of channel views. ")+(diagnostics?(diagnostics.headerPresent?"Format column returned. ":"Format column missing. ")+diagnostics.typeShapes.missing+" missing and "+diagnostics.typeShapes.unrecognized+" unrecognized row labels. ":"")+"Unknown views are not assigned to a format.";
+    line.textContent=(Number.isFinite(coverage)?"Classified share of reconciled views: "+number(100*coverage)+"%. ":"The report could not verify the classified share of channel views. ")+(diagnostics?(diagnostics.headerPresent?"Format column returned. ":"Format column missing. ")+diagnostics.typeShapes.missing+" missing and "+diagnostics.typeShapes.unrecognized+" unrecognized row labels. "+(diagnostics.ambiguous?diagnostics.ambiguous+" ambiguous date/format pairs omitted. ":""):"")+"Unknown views are not assigned to a format.";
     for(const check of report.formatChecks||[]){const row=document.createElement("p");row.textContent=check;d.append(row);}
     d.append(line);panel.append(d);
   }
@@ -112,7 +122,7 @@ async function loadBrief(){
     if(!active())return;
     report={days,rows,today:H78G05.pacificToday(),formatsPending:true};
     drawBrief();
-    const snapshot=report,formatPeriods={},jobs=[],types=["LIVE_STREAM","SHORTS","VIDEO_ON_DEMAND"];
+    const snapshot=report,formatPeriods={},formatSources={},formatSignals={},jobs=[],types=["LIVE_STREAM","SHORTS","VIDEO_ON_DEMAND"];
     for(const [kind,weekly] of [["daily",false],["weekly",true]]){
       const s=Briefing.summarize(snapshot,weekly);if(!s)continue;
       const metrics={views:types,engagedViews:["SHORTS"],estimatedMinutesWatched:["LIVE_STREAM","VIDEO_ON_DEMAND"]};
@@ -139,16 +149,46 @@ async function loadBrief(){
         };
         const window=(weekly?"28-day":"Latest day")+" ("+lo+" to "+hi+")";
         await get(H78Coverage.formatRequest(lo,hi,false),window+" format totals");
+        const needs=(metric,formats)=>formats.some(k=>!Number.isFinite(s.now?.totals[k]?.[metric])&&!Number.isFinite(readings[k]?.[metric]));
+        if(needed.some(([metric,formats])=>needs(metric,formats))&&active()){
+          try{
+            const rep=await queryAnalytics(H78Coverage.formatPlaybackRequest(lo,hi));
+            if(!active())return;
+            const parsed=H78Coverage.formatPlayback(rep,s.now?.channel);
+            const sources=formatSources[kind]={};
+            for(const [key,source] of Object.entries(parsed)){
+              for(const [metric,value] of Object.entries(source)){
+                if(!Number.isFinite(readings[key]?.[metric])&&!Number.isFinite(s.now?.totals[key]?.[metric])){
+                  (readings[key]??={})[metric]=value;sources[key]=true;
+                }
+              }
+            }
+            formatChecks.push(window+" playback breakdown: "+(Object.keys(sources).length?"Matched channel totals; recovered missing metrics":"No complete breakdown matched channel totals"));
+          }catch(err){if(active())formatChecks.push(window+" playback breakdown: "+H78Coverage.formatIssue(err));}
+        }
         for(const [metric,formats] of needed){
-          if(formats.some(k=>!Number.isFinite(s.now?.totals[k]?.[metric])&&!Number.isFinite(readings[k]?.[metric]))){
+          if(needs(metric,formats)){
             await get(H78Coverage.formatProbeRequest(lo,hi,metric),window+" "+({views:"views",engagedViews:"engaged views",estimatedMinutesWatched:"watch time"}[metric]),metric);
           }
         }
+        if(!active()||!needed.some(([metric,formats])=>needs(metric,formats)))return;
+        const exact={startDate:lo,endDate:hi};
+        const checks=[];
+        if(needs("views",["LIVE_STREAM"])||needs("estimatedMinutesWatched",["LIVE_STREAM"]))checks.push(["live","liveOrOnDemand","LIVE","views,estimatedMinutesWatched"]);
+        if(needs("views",["SHORTS"])||needs("engagedViews",["SHORTS"]))checks.push(["feed","insightPlaybackLocationType","SHORTS_FEED","views,engagedViews"]);
+        const signal=formatSignals[kind]={};
+        await Promise.all(checks.map(async ([key,dimensions,code,metrics])=>{
+          try{
+            const r=await queryAnalytics({...exact,dimensions,metrics});
+            if(!active())return;
+            signal[key]=H78Coverage.modeSignals(r,dimensions,code);
+          }catch(err){if(active())formatChecks.push(window+" "+(key==="live"?"live playback":"Shorts feed")+": "+H78Coverage.formatIssue(err));}
+        }));
       })());
     }
     await Promise.all(jobs);
     if(!active())return;
-    report={...snapshot,formatPeriods,formatChecks,formatsPending:false};
+    report={...snapshot,formatPeriods,formatSources,formatSignals,formatChecks,formatsPending:false};
   }catch{if(!sessionActive(epoch,id)||request!==briefRequest)return;loadError="Recent reports unavailable or timed out.";}
   drawBrief();
 }
@@ -219,7 +259,7 @@ async function openEvidence(button){
   const active=()=>button.isConnected&&panel.isConnected&&selected===report&&selectedView===view&&epoch===state.sessionEpoch;
   button.disabled=true;panel.textContent="Comparing matching dates…";
   try{
-    const drill=await import("./drilldown.mjs?r=6");
+    const drill=await import("./drilldown.mjs?r=7");
     if(!active())return;
     await drill.show(panel,Briefing.summarize(selected,view==="weekly"),active);
   }catch{if(active())panel.textContent="Details unavailable. Retry the comparison.";}

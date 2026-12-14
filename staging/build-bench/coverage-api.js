@@ -72,6 +72,49 @@ const H78Coverage = (() => {
     if(!["views","engagedViews","estimatedMinutesWatched"].includes(metric))throw Error("Invalid format metric");
     return {...range(s,e),dimensions:"creatorContentType",metrics:metric};
   }
+  function formatPlaybackRequest(s,e){
+    return {...range(s,e),dimensions:"insightPlaybackLocationType,creatorContentType",metrics:"views,engagedViews,estimatedMinutesWatched"};
+  }
+  function formatPlayback(report,totals){
+    const h=report?.columnHeaders?.map(x=>x?.name)||[];
+    const type=h.indexOf("creatorContentType"),place=h.indexOf("insightPlaybackLocationType");
+    if(type<0||place<0||new Set(h).size!==h.length||!Array.isArray(report?.rows)||!report.rows.length)return {};
+    const rows=[],seen=new Set();
+    for(const r of report.rows){
+      const location=r[place], label=token(r[type]).type;
+      if(!known.includes(label)||typeof location!=="string"||!location||seen.has(label+"|"+location))return {};
+      seen.add(label+"|"+location);rows.push({label,r});
+    }
+    const out={};
+    for(const metric of ["views","engagedViews","estimatedMinutesWatched"]){
+      const column=h.indexOf(metric), expected=totals?.[metric], values=rows.map(({r})=>r[column]);
+      if(column<0||!valid(expected)||!values.every(valid))continue;
+      if(Math.abs(values.reduce((a,b)=>a+b,0)-expected)>1e-5)continue;
+      for(const [i,{label}] of rows.entries()){
+        const cell=out[label]??={};
+        cell[metric]=(cell[metric]??0)+values[i];
+      }
+    }
+    return out;
+  }
+  function modeSignals(report,dimension,code){
+    const h=report?.columnHeaders?.map(x=>x?.name)||[];
+    const ix=h.indexOf(dimension);
+    if(ix<0||new Set(h).size!==h.length)return null;
+    const hits=(report.rows||[]).filter(r=>r[ix]===code);
+    if(hits.length!==1)return null;
+    const out=Object.fromEntries(["views","engagedViews","estimatedMinutesWatched"].filter(m=>valid(hits[0][h.indexOf(m)])).map(m=>[m,hits[0][h.indexOf(m)]]));
+    return Object.keys(out).length?out:null;
+  }
+  function formatShape(report){
+    const h=report?.columnHeaders?.map(x=>x?.name)||[], ti=h.indexOf("creatorContentType");
+    const tally={};
+    if(ti>=0)for(const r of report.rows||[]){
+      const label=token(r[ti]);const key=label.status==="missing"?"blank format":label.status==="unrecognized"?"unrecognized format":label.type;
+      tally[key]=(tally[key]||0)+1;
+    }
+    return Object.entries(tally).map(([key,n])=>key+" ×"+n).join(", ");
+  }
   function formatIssue(err){
     const code=Number(err?.result?.error?.code??err?.status??err?.code);
     if(code===400)return "Unsupported report (400)";
@@ -85,8 +128,8 @@ const H78Coverage = (() => {
     const h=report?.columnHeaders?.map(x=>x?.name)||[];
     if(!Array.isArray(report?.rows)||!report.rows.length)return "No rows returned";
     if(!h.includes("creatorContentType"))return "Format column not returned";
-    if(!Object.keys(readings).length)return "No recognized or unambiguous format rows";
-    return Object.keys(readings).length+" recognized format rows";
+    const shape=formatShape(report);
+    return (Object.keys(readings).length?Object.keys(readings).length+" usable format rows":"No unambiguous format rows")+(shape?" ("+shape+")":"");
   }
   function formatPeriod(report){
     const h=report?.columnHeaders?.map(x=>x?.name)||[], t=h.indexOf("creatorContentType");
@@ -107,6 +150,6 @@ const H78Coverage = (() => {
     if(typeof video!=="string"||!/^[-_A-Za-z0-9]{11}$/.test(video))throw Error("Invalid video ID");
     return {...range(s,e),dimensions:"elapsedVideoTimeRatio",metrics:"audienceWatchRatio,relativeRetentionPerformance",filters:"video=="+video};
   }
-  return {token,tidy,coverage,formatRequest,formatProbeRequest,formatIssue,formatReportStatus,formatPeriod,countryRequests,selectorRequest,retentionRequest};
+  return {token,tidy,coverage,formatRequest,formatProbeRequest,formatPlaybackRequest,formatPlayback,modeSignals,formatIssue,formatReportStatus,formatPeriod,countryRequests,selectorRequest,retentionRequest};
 })();
 if(typeof module!=="undefined")module.exports=H78Coverage;
