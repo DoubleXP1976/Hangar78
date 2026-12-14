@@ -20,7 +20,7 @@ with sync_playwright() as runner:
         assert page.get_by_role("heading", name="Daily Pulse").is_visible()
         page.keyboard.press("Tab")
         assert page.locator(":focus").count()
-        for name in ["Weekly Debrief","Posts","Earn","Snapshots & traffic","Daily Pulse"]:
+        for name in ["Weekly Debrief","Posts","Earn","Stats · snapshots & traffic","Daily Pulse"]:
             page.get_by_role("button",name=name,exact=True).click()
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,name)
         page.get_by_role("button",name="Posts",exact=True).click()
@@ -46,12 +46,17 @@ with sync_playwright() as runner:
         page.get_by_text("Import failed.",exact=False).wait_for()
         assert page.locator("#postsHistory").inner_text()==before
         page.get_by_role("button",name="Daily Pulse",exact=True).click()
-        assert page.locator("#briefPanel h2").all_text_contents()[:3]==["What changed","Why it matters","Improve · Uploads"]
+        assert page.locator("#briefPanel h2").all_text_contents()[:3]==["KPI scorecard","Why it matters","Test the packaging"]
         assert page.locator("#briefPanel h2").last.bounding_box()["y"] < page.locator("#briefPanel figure").bounding_box()["y"]
+        page.get_by_text("Reach CSV and video retention",exact=True).click()
+        page.get_by_role("button",name="Load retention curve").click()
+        page.get_by_role("img",name="Audience watch ratio by elapsed video fraction").wait_for()
+        assert "At 10% elapsed" in page.locator("#curveOutput").inner_text()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         drill=page.get_by_role("button",name="Compare traffic and videos")
         drill.focus()
         page.keyboard.press("Enter")
-        page.get_by_text("Weathering guide",exact=False).wait_for()
+        page.locator("#drillResult").get_by_text("Weathering guide",exact=False).first.wait_for()
         assert "YouTube search" in page.locator("#drillResult").inner_text()
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.get_by_text("Sources / How we know",exact=True).click()
@@ -85,6 +90,11 @@ with sync_playwright() as runner:
     page.evaluate("""() => {
       const query=gapi.client.youtubeAnalytics.reports.query;
       gapi.client.youtubeAnalytics.reports.query=async q=>{
+        if(q.dimensions==="elapsedVideoTimeRatio"){
+          if(q.filters!=="video==abcdefghijk"||q.metrics!=="audienceWatchRatio")throw Error("Invalid retention query");
+          if(q.startDate==="2026-12-04")throw Error("Suppressed prior");
+          return {result:{columnHeaders:[{name:"elapsedVideoTimeRatio"},{name:"audienceWatchRatio"}],rows:[[0.1,0.71],[0.2,0.62]]}};
+        }
         if(q.dimensions==="insightTrafficSourceType")throw Error("Synthetic unavailable");
         if(q.dimensions==="video,creatorContentType"){
           if(window.pauseItem)await new Promise(done=>{window.finishItem=done});
@@ -93,6 +103,13 @@ with sync_playwright() as runner:
         return query(q);
       };
     }""")
+    page.get_by_text("Reach CSV and video retention",exact=True).click()
+    raw=("date,channel_id,video_id,video_thumbnail_impressions,ctr_percent\n2026-12-11,UC"+"a"*22+",abcdefghijk,200,5.5%").encode()
+    page.get_by_label("Reach CSV",exact=True).set_input_files({"name":"reach.csv","mimeType":"text/csv","buffer":raw})
+    page.get_by_text("1 verified-format rows loaded locally.").wait_for()
+    assert "5.5%" in page.locator("table.evidence").inner_text()
+    page.get_by_role("button",name="Load retention curve").click()
+    page.get_by_text("At 10% elapsed: 71% versus —.",exact=False).wait_for()
     page.get_by_role("button",name="Compare traffic and videos").click()
     page.get_by_text("Traffic report unavailable",exact=False).wait_for()
     page.locator("#drillResult").get_by_text("abcdefghijk",exact=False).first.wait_for()
@@ -103,7 +120,7 @@ with sync_playwright() as runner:
     page.get_by_role("button",name="Daily Pulse",exact=True).click()
     page.evaluate("window.finishItem()")
     assert page.locator("#drillResult").inner_text()==""
-    page.get_by_role("button",name="Snapshots & traffic").click()
+    page.get_by_role("button",name="Stats · snapshots & traffic").click()
     page.get_by_role("button",name="Custom Range",exact=False).click()
     assert page.locator("#customStartDate").is_visible()
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -125,6 +142,7 @@ with sync_playwright() as runner:
     import json
     with open(event.value.path()) as file:
         backup=json.load(file)
+    assert backup["reach"][0]["pct"]==5.5
     assert backup["earn"][0]["hours"]==12.5 and "access_token" not in backup
     page.get_by_role("button",name="Sign Out").click()
     assert page.get_by_text("Synthetic demo",exact=True).is_visible()

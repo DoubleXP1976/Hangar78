@@ -73,8 +73,13 @@ function createH78G05(){
       [p.impressions,p.reactions,p.votes].every(v=>v===null||(Number.isSafeInteger(v)&&v>=0))&&
       (p.kind==="Poll"||p.votes===null))&&new Set(rows.map(postKey)).size===rows.length;
   }
+  function validReach(rows){
+    if(!Array.isArray(rows)||rows.length>10000)return false;
+    const today=pacificToday();
+    return rows.every(r=>plain(r)&&dateOK(r.date)&&r.date<today&&/^[A-Za-z0-9_-]{11}$/.test(r.video)&&typeof r.video==="string"&&Number.isSafeInteger(r.impressions)&&r.impressions>=0&&(r.pct===null||finite(r.pct)&&r.pct>=0&&r.pct<=100))&&new Set(rows.map(r=>r.date+r.video)).size===rows.length;
+  }
   function validBackup(b,id){
-    return channelOK(id)&&plain(b)&&(b.posts===undefined||validPosts(b.posts))&&(b.earn===undefined||(Array.isArray(b.earn)&&b.earn.length<=4000&&new Set(b.earn.map(e=>e?.date)).size===b.earn.length&&b.earn.every(e=>plain(e)&&dateOK(e.date)&&e.date<=pacificToday()&&[e.hours,e.shorts,e.subs].every(n=>finite(n)&&numberOK(n))&&Number.isSafeInteger(e.shorts)&&Number.isSafeInteger(e.subs))))&&b.schemaVersion==="1.0.0"&&b.channelId===id&&Array.isArray(b.pulls)&&b.pulls.length<=1000&&b.pulls.every(p=>validPull(p,id))&&new Set(b.pulls.map(p=>p.id)).size===b.pulls.length&&(b.lifetime===null||validPull(b.lifetime,id))&&(b.recent28===null||validPull(b.recent28,id))&&validPlans(b.quarterPlans);
+    return channelOK(id)&&plain(b)&&(b.reach===undefined||validReach(b.reach))&&(b.posts===undefined||validPosts(b.posts))&&(b.earn===undefined||(Array.isArray(b.earn)&&b.earn.length<=4000&&new Set(b.earn.map(e=>e?.date)).size===b.earn.length&&b.earn.every(e=>plain(e)&&dateOK(e.date)&&e.date<=pacificToday()&&[e.hours,e.shorts,e.subs].every(n=>finite(n)&&numberOK(n))&&Number.isSafeInteger(e.shorts)&&Number.isSafeInteger(e.subs))))&&b.schemaVersion==="1.0.0"&&b.channelId===id&&Array.isArray(b.pulls)&&b.pulls.length<=1000&&b.pulls.every(p=>validPull(p,id))&&new Set(b.pulls.map(p=>p.id)).size===b.pulls.length&&(b.lifetime===null||validPull(b.lifetime,id))&&(b.recent28===null||validPull(b.recent28,id))&&validPlans(b.quarterPlans);
   }
   function sanitizePull(p,id,now=new Date()){
     if(!validPull(p,id))throw Error("Invalid analytics snapshot");
@@ -86,11 +91,11 @@ function createH78G05(){
   }
   function sanitizeBackup(b,id,now=new Date()){
     if(!validBackup(b,id))throw Error("Invalid, legacy, or different-channel backup. No records changed.");
-    return {posts:(b.posts||[]).map(({date,kind,name,impressions,reactions,votes})=>({date,kind,name,impressions,reactions,votes})),earn:(b.earn||[]).map(({date,hours,shorts,subs})=>({date,hours,shorts,subs})),pulls:b.pulls.map(p=>sanitizePull(p,id,now)).sort((a,b)=>a.savedAt.localeCompare(b.savedAt)),lifetime:b.lifetime===null?null:sanitizePull(b.lifetime,id,now),recent28:b.recent28===null?null:sanitizePull(b.recent28,id,now),quarterPlans:Object.fromEntries(Object.entries(b.quarterPlans).map(([k,p])=>[k,{targets:p.targets.map(t=>({subs:t.subs,hours:t.hours}))}]))};
+    return {reach:(b.reach||[]).map(({video,date,impressions,pct})=>({video,date,impressions,pct})),posts:(b.posts||[]).map(({date,kind,name,impressions,reactions,votes})=>({date,kind,name,impressions,reactions,votes})),earn:(b.earn||[]).map(({date,hours,shorts,subs})=>({date,hours,shorts,subs})),pulls:b.pulls.map(p=>sanitizePull(p,id,now)).sort((a,b)=>a.savedAt.localeCompare(b.savedAt)),lifetime:b.lifetime===null?null:sanitizePull(b.lifetime,id,now),recent28:b.recent28===null?null:sanitizePull(b.recent28,id,now),quarterPlans:Object.fromEntries(Object.entries(b.quarterPlans).map(([k,p])=>[k,{targets:p.targets.map(t=>({subs:t.subs,hours:t.hours}))}]))};
   }
   function backup(state,now=new Date()){
     const channelId=state.channelInfo?.id;
-    const b={schemaVersion:"1.0.0",version:"G.05-briefing.4",posts:state.posts,earn:state.earn,channelId,exportedAt:now.toISOString(),source:"YouTube Analytics API and YouTube Data API",reportingTimezone:"America/Los_Angeles",pulls:state.pulls,lifetime:state.lifetime,recent28:state.recent28,quarterPlans:state.quarterPlans,monetization:{source:"YouTube Studio Earn (not retrieved)",eligiblePublicWatchHours:null,qualifyingShortsViews:null,qualifyingPublicUploads90d:null,thresholds},limitations:["Top videos are a ranked sample, not channel totals.","General analytics watch time is not eligible watch time.","No automatic transmission or cloud synchronization."]};
+    const b={schemaVersion:"1.0.0",version:"G.05-briefing.5",reach:state.reach,posts:state.posts,earn:state.earn,channelId,exportedAt:now.toISOString(),source:"YouTube Analytics API and YouTube Data API",reportingTimezone:"America/Los_Angeles",pulls:state.pulls,lifetime:state.lifetime,recent28:state.recent28,quarterPlans:state.quarterPlans,monetization:{source:"YouTube Studio Earn (not retrieved)",eligiblePublicWatchHours:null,qualifyingShortsViews:null,qualifyingPublicUploads90d:null,thresholds},limitations:["Top videos are a ranked sample, not channel totals.","General analytics watch time is not eligible watch time.","No automatic transmission or cloud synchronization."]};
     if(!validBackup(b,channelId))throw Error("Invalid or unbound analytics; refresh before exporting");
     return {...b,...sanitizeBackup(b,channelId,now)};
   }

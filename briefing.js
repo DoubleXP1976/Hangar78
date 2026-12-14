@@ -15,7 +15,7 @@ const Briefing = (() => {
         engagedViews+=engaged; subscribersGained+=gained; subscribersLost+=lost;
         views+=v; minutes+=rows.at(-1).estimatedMinutesWatched;
       }
-      days.push({date,views,watchTimeHours:minutes/60,engagedViews,subscribersGained,subscribersLost});
+      days.push({date,views,avgDuration:minutes*60/engagedViews,avgPercent:42+i/30,watchTimeHours:minutes/60,engagedViews,subscribersGained,subscribersLost});
     }
     return {days,rows,today:"2026-12-14"};
   }
@@ -49,7 +49,8 @@ const Briefing = (() => {
         const complete=keys.every(day=>selected.some(r=>r.day===day&&H.type(r.creatorContentType)===kind));
         for(const k of Object.keys(f)) f[k]=complete && Number.isFinite(f[k])?f[k]/divisor:null;
       }
-      return {views,totals,reconciled:matches.views,channel,matches};
+      const mean=k=>keys.every(d=>Number.isFinite(observed.get(d)[k]))?keys.reduce((n,d)=>n+observed.get(d)[k],0)/keys.length:null;
+      return {avgDuration:mean("avgDuration"),avgPercent:mean("avgPercent"),views,totals,reconciled:matches.views,channel,matches};
     }
     return {end,current,previous,baselineHours:previous.map(d=>observed.get(d)?.watchTimeHours),now:group(current,1),prior:group(previous,weekly?1:previous.length)};
   }

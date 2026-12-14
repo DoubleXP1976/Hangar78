@@ -2,6 +2,7 @@
 const el=id=>document.getElementById(id);
 let report=Briefing.fixture(), view="daily", loadError="", formatError="";
 function changeView(next){
+  if(view!==next){curveRead=null;++curveGeneration;}
   view=next;
   document.querySelectorAll("#briefNav button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===view)));
   el("briefPanel").hidden=view==="details"||view==="posts";
@@ -35,6 +36,7 @@ function drawBrief(){
   const evidence=weekly?"Previous 28 days · "+range(previous):previous.length+" prior matching weekdays · "+range(previous);
   panel.insertAdjacentHTML("beforeend",`<p class="asof">Reported through ${s.end} · Pacific reporting dates · ${lag} day${lag===1?"":"s"} behind report check</p><p>${weekly?range(current):"Latest observed complete calendar day"} · Compared with ${evidence}</p>`);
   panel.insertAdjacentHTML("beforeend",briefEvidence(s,weekly,state.pulls,state.channelInfo?.id));
+  if(curveRead)renderCurve(curveRead);
   const recent=Array.from({length:14},(_,i)=>H78G05.shift(s.end,i-13));
   const values=recent.map(date=>report.days.find(d=>d.date===date)?.views);
   const peak=Math.max(1,...values.filter(Number.isFinite));
@@ -53,7 +55,7 @@ function drawBrief(){
 let briefRequest=0;
 async function loadBrief(){
   const request=++briefRequest,epoch=state.sessionEpoch,id=state.channelInfo.id;
-  report=null;loadError="";formatError="";drawBrief();
+  curveRead=null;++curveGeneration;report=null;loadError="";formatError="";drawBrief();
   const end=H78G05.period(1).end,start=H78G05.shift(end,-65);
   try{
     const days=await fetchDailySeries(start,end);
@@ -67,6 +69,7 @@ async function loadBrief(){
   drawBrief();
 }
 function resetBrief(){
+  clearKpis();
   window.dispatchEvent(new Event("h78-session-ended"));
   ++briefRequest;report=Briefing.fixture();loadError="";formatError="";state.earn=[];state.posts=[];resetPostForm();
   el("earnForm").reset();el("earnHistory").textContent="";el("channelNameLabel").textContent="HANGAR 78";el("logoContainer").textContent="78";el("pullCount").textContent="Channel briefing";changeView("daily");

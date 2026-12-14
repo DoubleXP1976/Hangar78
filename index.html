@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-briefing.4</title>
+<title>HANGAR 78 Analytics Tracker — G.05-briefing.5</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -209,7 +209,7 @@
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.05-briefing.4</span>
+        <span class="version-badge" id="versionBadge">G.05-briefing.5</span>
         <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Version G.04 · Live API<br>Development briefing</div></div>
       </div>
       <div class="sub" id="pullCount">Channel briefing</div>
@@ -224,7 +224,7 @@
     <button data-view="weekly" onclick="changeView('weekly')">Weekly Debrief</button>
     <button data-view="posts" onclick="changeView('posts')">Posts</button>
     <button data-view="earn" onclick="changeView('earn')">Earn</button>
-    <button data-view="details" onclick="changeView('details')">Snapshots &amp; traffic</button>
+    <button data-view="details" onclick="changeView('details')">Stats · snapshots &amp; traffic</button>
   </nav>
   <div id="source"></div><main id="briefPanel"></main>
   <section id="posts" hidden>
@@ -325,7 +325,7 @@
 <script src="./g05-analytics.js"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-briefing.4";
+const APP_VERSION = "G.05-briefing.5";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -339,7 +339,7 @@ const STORAGE_KEY = "hangar78-g05-dev-pulls-v1";
 const LIFETIME_KEY = "hangar78-g05-dev-lifetime-v1";
 const RECENT28_KEY = "hangar78-g05-dev-recent28-v1";
 const QUARTER_PLANS_KEY = "hangar78-g05-dev-quarterplans-v1";
-const BUNDLE_KEY = "hangar78-g05-dev-decisions-bundle-v1";
+const BUNDLE_KEY = "hangar78-g05-dev-kpi-bundle-v1";
 const DERIVED_METRICS_APPROVED = false;
 
 let state = {
@@ -659,8 +659,8 @@ async function fetchPeriodTotals(start, end) {
 }
 
 async function fetchDailySeries(start, end) {
-  const rep = await queryAnalytics({ ids: 'channel==MINE', startDate: start, endDate: end, metrics: 'views,engagedViews,estimatedMinutesWatched,subscribersGained,subscribersLost', dimensions: 'day', sort: 'day' });
-  return rowsToObjects(rep).map(r => ({ date: r.day, views: r.views, engagedViews: r.engagedViews, subscribersGained:r.subscribersGained, subscribersLost:r.subscribersLost, watchTimeHours: r.estimatedMinutesWatched==null?null:r.estimatedMinutesWatched/60 }));
+  const rep = await queryAnalytics({ ids: 'channel==MINE', startDate: start, endDate: end, metrics: 'views,engagedViews,estimatedMinutesWatched,subscribersGained,subscribersLost,averageViewDuration,averageViewPercentage', dimensions: 'day', sort: 'day' });
+  return rowsToObjects(rep).map(r => ({ date: r.day, avgDuration:r.averageViewDuration, avgPercent:r.averageViewPercentage, views: r.views, engagedViews: r.engagedViews, subscribersGained:r.subscribersGained, subscribersLost:r.subscribersLost, watchTimeHours: r.estimatedMinutesWatched==null?null:r.estimatedMinutesWatched/60 }));
 }
 
 async function fetchTopVideosWithSplit(start,end) {
@@ -1576,6 +1576,8 @@ function render() {
 <script src="posts-csv.js"></script>
 <script src="posts.js"></script>
 <script src="evidence.js"></script>
+<script src="kpi.js"></script>
+<script src="kpi-ui.js"></script>
 <script src="briefing-ui.js"></script>
 </body>
 </html>

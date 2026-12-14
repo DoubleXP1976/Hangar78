@@ -88,7 +88,8 @@ async function section(parent,type,s,active){
     }
     if(!matched.length)paragraph(parent,"No shared rows. Omitted rows have unknown counts.");
     if(type==="Videos"){
-      const decision=channelDecision(s,s.current.length===28);
+      const weekly=s.current.length===28;
+      const decision=kpiDecision(kpiData(s,weekly),s,weekly,channelDecision(s,weekly));
       const target=decision.heading.split(" · ")[1];
       const candidate=matched.filter(p=>p.cur.format===target&&Number.isFinite(diff(p))&&diff(p)>=0&&p.cur.hours>0&&p.prev.hours>0).sort((x,y)=>y.cur.hours-x.cur.hours)[0];
       if(candidate)paragraph(parent,"Candidate for the proposed follow-up: "+candidate.cur.name+". It held "+value(candidate.prev.hours)+" → "+value(candidate.cur.hours)+" watch hours across the matched windows. Treat the topic as a test.");
