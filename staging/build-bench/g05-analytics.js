@@ -48,7 +48,13 @@ function createH78G05(){
   const displayKeys=["views","watchTimeHours","subscribers","engagementRate"];
   const totalKeys=["views","engagedViews","watchTimeHours","avgViewDurationSec","subscribersGained","subscribersLost","subscribers","likes","engagementRate","totalSubscribers","ctr","thumbnailImpressions","stayedToWatchPct","newViewers","returningViewers"];
   const statusOK=v=>["ok","failed","unavailable"].includes(v);
-  const safeThumbnail=v=>typeof v==="string"&&/^https:\/\/(?:[a-z0-9-]+\.)*(?:ytimg\.com|googleusercontent\.com)\/[^\s"'<>\\]*$/i.test(v)?v:"";
+  const safeThumbnail=v=>typeof v==="string"&&/^https:\/\/(?:(?:[a-z0-9-]+\.)*(?:ytimg\.com|googleusercontent\.com)|yt3\.ggpht\.com)\/[^\s"'<>\\]*$/i.test(v)?v:"";
+  // Initial artwork observed on the public @Hangar_78 page, not a substitute for another account.
+  // Prefer the connected channel response; expire this public fallback after 30 days.
+  const channelBrandFallback=(id,now=Date.now())=>id==="UCMieQ485bLSd37PmVWtBHcA"&&now<Date.parse("2027-01-13T20:06:00Z")?{
+    avatar:"https://yt3.googleusercontent.com/wlvyrWnPjm01ATF065BaECfzYLAZ68Rwwlk58i5m3Ppy2fau-8HpFTw6XN30zc8JTwo8GPTRNAk=s900-c-k-c0x00ffffff-no-rj",
+    banner:"https://yt3.googleusercontent.com/ZG7QLErzlrXKbIms4WANtrODQs4qzYnBt9yEMGGENEaOHrqDvDzS0_JlzmJN0Jd4YqjV6a-zYg=w1060-fcrop64=1,00005a57ffffa5a8-k-c0xffffffff-no-nd-rj"
+  }:{};
   const comparable=(a,b)=>!!a?.range&&!!b?.range&&validRange(a.range)&&validRange(b.range)&&a.range.end<b.range.start&&(Date.parse(a.range.end)-Date.parse(a.range.start))===(Date.parse(b.range.end)-Date.parse(b.range.start))&&a.freshness?.observedThrough===a.range.end&&b.freshness?.observedThrough===b.range.end;
   function validPlans(p){return plain(p)&&Object.keys(p).length<=400&&Object.keys(p).every(k=>/^\d{4}-Q[1-4]$/.test(k)&&Array.isArray(p[k]?.targets)&&p[k].targets.length===3&&p[k].targets.every(t=>plain(t)&&finite(t.subs)&&finite(t.hours)&&t.subs>=0&&t.hours>=0&&t.subs<=Number.MAX_SAFE_INTEGER&&t.hours<=Number.MAX_SAFE_INTEGER))}
   function validPull(p,id){
@@ -99,7 +105,7 @@ function createH78G05(){
     if(!validBackup(b,channelId))throw Error("Invalid or unbound analytics; refresh before exporting");
     return {...b,...sanitizeBackup(b,channelId,now)};
   }
-  return{postKey,validPosts,type,shift,pacificToday,period,validRange,channelOK,key,escapeHTML,thresholds,classifyRows,displayContent,trailing,freshness,validPull,validBackup,validPlans,sanitizePull,sanitizeBackup,safeThumbnail,comparable,backup};
+  return{postKey,validPosts,type,shift,pacificToday,period,validRange,channelOK,key,escapeHTML,thresholds,classifyRows,displayContent,trailing,freshness,validPull,validBackup,validPlans,sanitizePull,sanitizeBackup,safeThumbnail,channelBrandFallback,comparable,backup};
 }
 const H78G05 = createH78G05();
 if (typeof module !== "undefined" && module.exports) module.exports = H78G05;

@@ -93,7 +93,7 @@ const FieldRecon = (() => {
       return;
     }
     const s=report&&Briefing.summarize(report,weekly);
-    if(!s?.end){add(out,"p","Wait for a completed reporting date before running this report.");return;}
+    if(kind!=="bench"&&!s?.end){add(out,"p","Wait for a completed reporting date before running this report.");return;}
     const read=async()=>{
       if(kind==="markets"){
         const note=add(out,"p","Loading matched country totals…");
@@ -163,6 +163,63 @@ const FieldRecon = (() => {
           const r=await apiCallWithRetry(()=>gapi.client.youtube[method].list(params),0,epoch);
           return r.result;
         };
+        const owner=state.channelInfo;
+        const layout=add(out,"div");layout.className="bench-peer-layout";
+        const baselineCard=add(layout,"article");baselineCard.className="bench-owner-card";
+        const art=add(baselineCard,"div");art.className="bench-owner-art";art.setAttribute("aria-hidden","true");
+        const fallback=add(art,"span","H78");fallback.className="bench-owner-fallback";
+        const profile=add(baselineCard,"div");profile.className="bench-owner-profile";
+        const text=add(profile,"div");text.className="bench-owner-identity";
+        add(text,"p","HANGAR 78 / YOUR BASELINE").className="bench-kicker";
+        add(text,"h3",owner?.title||"Your channel");
+        const ownMetrics=add(baselineCard,"div");ownMetrics.className="bench-owner-metrics";
+        const setMetric=(k,value)=>{
+          const block=add(ownMetrics,"div");add(block,"span",k);add(block,"strong",Number.isFinite(value)?fmt(value,0):"—");
+        };
+        const paintOwnerMetrics=reader=>{
+          ownMetrics.replaceChildren();
+          setMetric("Public subscribers",reader?.subscribers??owner?.subscriberCount);
+          setMetric("Lifetime public views",owner?.viewCount);
+          setMetric("Public videos",owner?.videoCount);
+        };
+        paintOwnerMetrics(null);
+        const image=(parent,raw,cls,before=null)=>{
+          const safe=H78G05.safeThumbnail(raw);
+          if(!safe)return null;
+          const img=document.createElement("img");img.className=cls;img.alt="";img.decoding="async";
+          img.addEventListener("error",()=>img.remove(),{once:true});
+          parent.insertBefore(img,before);img.src=safe;return img;
+        };
+        const fallbackDesign=H78G05.channelBrandFallback(connected);
+        const showBetter=(parent,raw,cls,before,old)=>{
+          const safe=H78G05.safeThumbnail(raw);
+          if(!safe||old?.src===safe)return old;
+          const fresh=image(parent,safe,cls,before);
+          if(fresh&&old){
+            fresh.hidden=true;
+            fresh.addEventListener("load",()=>{if(active()){parent.querySelectorAll("img."+cls).forEach(img=>{if(img!==fresh)img.remove();});fresh.hidden=false;}},{once:true});
+          }
+          return fresh;
+        };
+        const logo=image(profile,owner?.thumbnail||fallbackDesign.avatar,"bench-owner-avatar",text);
+        if(logo&&fallbackDesign.avatar&&logo.src!==fallbackDesign.avatar){
+          logo.addEventListener("error",()=>{if(active()&&!profile.querySelector(".bench-owner-avatar:not([hidden])"))image(profile,fallbackDesign.avatar,"bench-owner-avatar",text);},{once:true});
+        }
+        const banner=image(art,fallbackDesign.banner,"bench-owner-banner",fallback);
+        const hydrateBranding=async()=>{
+          try{
+            const r=await request("channels.list",{id:connected,part:"snippet,brandingSettings",fields:"items(id,snippet(thumbnails),brandingSettings(image(bannerExternalUrl)))"});
+            if(!active()||r?.items?.length!==1||r.items[0].id!==connected)return;
+            const ch=r.items[0];
+            showBetter(art,ch.brandingSettings?.image?.bannerExternalUrl,"bench-owner-banner",fallback,banner);
+            const thumbnails=ch.snippet?.thumbnails;
+            const preferred=["high","medium","default"].map(k=>H78G05.safeThumbnail(thumbnails?.[k]?.url)).find(Boolean);
+            if(preferred!==H78G05.safeThumbnail(owner?.thumbnail))showBetter(profile,preferred,"bench-owner-avatar",text,logo);
+          }catch{ /* Keep the current avatar/verified public fallback if artwork is unavailable. */ }
+        };
+        void hydrateBranding();
+        const right=add(layout,"div");right.className="bench-peer-right";
+        add(right,"h3","Reference channels");
         const reads=[];
         for(const c of sources){
           if(!active())return;
@@ -170,10 +227,19 @@ const FieldRecon = (() => {
           catch{reads.push({c,reader:null});}
         }
         if(!active())return;
-        const grid=add(out,"div");grid.className="competitor-leaders-grid";
-        for(const {c,reader} of reads){
+        paintOwnerMetrics(reads[0]?.reader);
+        const replay=reads[0]?.reader?.rows?.filter(x=>x.kind==="Live replay"&&x.views!=null).sort((a,b)=>a.ageDays-b.ageDays)[0];
+        const ownReplay=add(baselineCard,"div");ownReplay.className="bench-owner-replay";
+        add(ownReplay,"p","LATEST SAMPLED REPLAY").className="bench-kicker";
+        if(replay){
+          const link=add(ownReplay,"a",replay.title||"Watch sampled replay");link.href="https://www.youtube.com/watch?v="+encodeURIComponent(replay.id);link.target="_blank";link.rel="noopener noreferrer";
+          add(ownReplay,"p",fmt(replay.views,0)+" views · "+fmt(replay.ageDays,1)+" days old");
+        }else add(ownReplay,"p","No sampled replay");
+
+        const grid=add(right,"div");grid.className="competitor-leaders-grid";
+        for(const {c,reader} of reads.slice(1)){
           const card=add(grid,"article");card.className="competitor-leader";
-          add(card,"p",c.id===connected?"HANGAR 78 / BASELINE":"GUNPLA REFERENCE").className="bench-kicker";
+          add(card,"p","GUNPLA REFERENCE").className="bench-kicker";
           add(card,"h4",reader?.title||c.label);
           add(card,"p",fmt(reader?.subscribers,0)+" subscribers");
           const footage=reader?.rows?.filter(x=>x.kind==="Live replay"&&x.views!=null).sort((a,b)=>a.ageDays-b.ageDays)[0];
@@ -182,9 +248,9 @@ const FieldRecon = (() => {
           if(c.lens)add(card,"p",c.lens).className="bench-coverage";
         }
         add(out,"p","Videos aged 7–27 days at this pull; shown views are lifetime public counts as of this pull, not a reconstructed first-week total. These individual samples are not matched rankings. Last 50 uploads sampled per channel. Competitor private CTR, retention, watch hours and viewer countries aren't available here.");
-        const go=add(out,"button","Find channels closer to my size");
+        const go=add(right,"button","Find channels closer to my size");
         go.type="button";go.className="btn h78-compare-btn";
-        const found=add(out,"div");found.setAttribute("role","status");let pairTicket=0;
+        const found=add(right,"div");found.setAttribute("role","status");let pairTicket=0;
         go.onclick=async()=>{
           if(!active())return;
           go.disabled=true;found.textContent="Searching recent Gunpla uploads in the United States and Japan…";
@@ -195,6 +261,7 @@ const FieldRecon = (() => {
             found.replaceChildren();
             if(!peers.length)add(found,"p","No matching channels with a public count under 1,000 were returned. This search isn’t exhaustive.");
             else {
+              add(found,"h3","Similar-size channels");
               const baseline=reads[0]?.reader;
               const list=add(found,"ul");list.className="h78-peer-list";const match=add(found,"div");
               for(const p of peers){

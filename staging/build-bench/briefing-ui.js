@@ -23,7 +23,7 @@ function drawBrief(){
   el("source").textContent=state.isSignedIn?"Connected · YouTube Analytics":"Synthetic demo · not channel data";
   if(view==="posts"){ContentLibrary.render();return;}
   if(view==="earn"){
-    panel.innerHTML='<header class="runner-hero"><div><p class="bench-kicker">HANGAR 78 · BUILD BENCH / 04</p><h1>Growth &amp; Earn</h1></div><img src="seed-command.svg?r=8" alt="" width="275" height="90"></header>';
+    panel.innerHTML='<header class="runner-hero"><div><p class="bench-kicker">HANGAR 78 · BUILD BENCH / 04</p><h1>Growth &amp; Earn</h1></div><img src="strike-freedom-header.webp?r=9" alt="" width="275" height="90"></header>';
     el("earnForm").hidden=!state.channelInfo;
     el("earnHistory").textContent=(state.earn||[]).map(e=>e.date+" · "+number(e.hours)+" qualified hours · "+number(e.shorts)+" qualified Shorts views · "+number(e.subs)+" subscribers").reverse().join("\n")||"No Studio Earn entries recorded.";
     H78Earn.render({mount:el("earnBench"),state,report,rolling,revenueBaseline,allowDerived:DERIVED_METRICS_APPROVED});void loadEarnRolling();void loadEarnViews();return;
@@ -32,7 +32,7 @@ function drawBrief(){
   if(view==="competitor")return;
   const s=report && Briefing.summarize(report,weekly);
   const toolsOpen=el("kpiTools")?.open;
-  panel.innerHTML='<header class="runner-hero"><div><p class="bench-kicker">HANGAR 78 · BUILD BENCH / '+(weekly?"02":"01")+'</p><h1>'+(weekly?"Weekly Debrief":"Daily Pulse")+'</h1></div><img src="seed-command.svg?r=8" alt="" width="275" height="90"></header>';
+  panel.innerHTML='<header class="runner-hero"><div><p class="bench-kicker">HANGAR 78 · BUILD BENCH / '+(weekly?"02":"01")+'</p><h1>'+(weekly?"Weekly Debrief":"Daily Pulse")+'</h1></div><img src="strike-freedom-header.webp?r=9" alt="" width="275" height="90"></header>';
   if(loadError||!s){
     panel.insertAdjacentHTML("beforeend","<p role='status'>"+(loadError|| (report?"No completed reporting day returned.":"Loading recent reports…"))+"</p>");
     if(state.channelInfo && (loadError||report))panel.insertAdjacentHTML("beforeend","<button onclick='loadBrief()'>Retry reports</button>");
@@ -259,7 +259,7 @@ async function openEvidence(button){
   const active=()=>button.isConnected&&panel.isConnected&&selected===report&&selectedView===view&&epoch===state.sessionEpoch;
   button.disabled=true;panel.textContent="Comparing matching dates…";
   try{
-    const drill=await import("./drilldown.mjs?r=8");
+    const drill=await import("./drilldown.mjs?r=9");
     if(!active())return;
     await drill.show(panel,Briefing.summarize(selected,view==="weekly"),active);
   }catch{if(active())panel.textContent="Details unavailable. Retry the comparison.";}

@@ -43,3 +43,24 @@
 .competitor-leader a{color:#b9efff;font-weight:650}
 @media(max-width:640px){#statsCompetitor .compare-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:380px){#statsCompetitor .h78-pair-row{grid-template-columns:minmax(0,1fr)}}
+
+/* Connected Hangar 78 baseline leads the benchmark on desktop and mobile. */
+.bench-peer-layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(.75rem,2vw,1.35rem);align-items:start;margin:1rem 0}
+.bench-peer-layout>*{min-width:0}
+.bench-owner-card{border:1px solid var(--compare-border,#7691a7);border-radius:12px;background:#142339;color:#eff6ff;overflow:hidden}
+.bench-owner-art{position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:3.3;background:repeating-linear-gradient(125deg,#16243a 0 12px,#1f3550 12px 13px,#16263e 13px 28px);overflow:hidden}
+.bench-owner-fallback{font-weight:900;font-style:italic;letter-spacing:.24em;color:#e1ad76;font-size:clamp(1.2rem,5vw,2.6rem)}
+.bench-owner-banner{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.bench-owner-profile{display:flex;align-items:center;gap:.8rem;padding:1rem;overflow-wrap:anywhere}
+.bench-owner-avatar{width:clamp(48px,8vw,72px);height:clamp(48px,8vw,72px);flex:none;border:1px solid #8ca7bf;border-radius:50%;object-fit:cover;background:#101927}
+.bench-owner-identity{min-width:0}
+.bench-owner-identity h3,.bench-peer-right>h3{margin:.2rem 0}
+.bench-owner-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:.5rem;padding:0 1rem 1rem}
+.bench-owner-metrics>div{padding:.65rem;background:#20344a;border-radius:6px;overflow-wrap:anywhere}
+.bench-owner-metrics span,.bench-owner-metrics strong{display:block}.bench-owner-metrics span{color:#c4d8e6;font-size:.78rem}.bench-owner-metrics strong{font-size:1.1rem}
+.bench-peer-right .competitor-leaders-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+@media(max-width:760px){.bench-peer-layout{grid-template-columns:minmax(0,1fr)}}
+.bench-owner-replay{padding:0 1rem 1rem}.bench-owner-replay p{margin:.35rem 0}.bench-owner-replay a{color:#b9efff;font-weight:650}
+
+@media(min-width:1000px) and (min-height:750px){.bench-owner-card{position:sticky;top:16px}}
+.bench-owner-banner[hidden],.bench-owner-avatar[hidden]{display:none}

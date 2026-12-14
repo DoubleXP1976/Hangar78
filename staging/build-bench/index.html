@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-build-bench.8</title>
+<title>HANGAR 78 Analytics Tracker — G.05-build-bench.9</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -199,10 +199,10 @@
   .compare-grade-row:last-child { border-bottom:none; }
   .compare-mini-grade { font-weight:800; font-size:16px; width:26px; text-align:center; }
 </style>
-<link rel="stylesheet" href="briefing.css?r=8">
-<link rel="stylesheet" href="compare.css?r=8">
-<link rel="stylesheet" href="forecast-view.css?r=8">
-<link rel="stylesheet" href="seed-command.css?r=8">
+<link rel="stylesheet" href="briefing.css?r=9">
+<link rel="stylesheet" href="compare.css?r=9">
+<link rel="stylesheet" href="forecast-view.css?r=9">
+<link rel="stylesheet" href="seed-command.css?r=9">
 </head>
 <body class="seed-command">
 
@@ -212,13 +212,13 @@
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.05-build-bench.8</span>
-        <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Build Bench R8 · Command Deck<br>Development briefing</div></div>
+        <span class="version-badge" id="versionBadge">G.05-build-bench.9</span>
+        <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Build Bench R9 · Command Deck<br>Development briefing</div></div>
       </div>
       <div class="sub" id="pullCount">Channel briefing</div>
     </div>
   </div>
-  <div class="command-serial" aria-hidden="true"><span>H78 / 08</span><b>COMMAND DECK</b></div>
+  <div class="command-serial" aria-hidden="true"><span>H78 / 09</span><b>COMMAND DECK</b></div>
   <div id="headerActions" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
 </div>
 
@@ -232,6 +232,7 @@
     <button data-view="details" onclick="changeView('details')"><span aria-hidden="true">05</span>Stats</button>
     <button data-view="competitor" onclick="changeView('competitor')"><span aria-hidden="true">06</span>Competitors</button>
   </nav>
+  <div class="command-stage">
   <div class="bench-toolbar"><div id="source"></div><div class="card signin-card" id="signinCard">
     <button class="btn google" id="signInBtn" onclick="prepareGoogle()">Connect read-only channel</button>
     <div id="signinStatus" class="status" style="justify-content:center;"></div>
@@ -259,7 +260,7 @@
   <label>Subscribers <input type="number" name="subs" min="0" required></label>
   <button>Save dated entry</button></form><p id="earnHistory"></p></section>
 
-  <section id="details" hidden><header class="runner-hero"><div><p class="bench-kicker"><span class="stats-station-code">HANGAR 78 · BUILD BENCH / 05</span><span class="comp-station-code">HANGAR 78 · BUILD BENCH / 06</span></p><h1 id="detailsTitle">Stats</h1></div><img src="seed-command.svg?r=8" alt="" width="275" height="90"></header><p id="detailHint">Connect your channel to compare recent periods, traffic sources, and videos.</p><section id="statsDiagnostic"><p class="bench-kicker">H78 / PERFORMANCE BRIEF</p><h2>What changed on your channel</h2><div id="statsComparePanel"></div></section><div id="appContent" style="display:none; flex-direction:column; gap:20px;">
+  <section id="details" hidden><header class="runner-hero"><div><p class="bench-kicker"><span class="stats-station-code">HANGAR 78 · BUILD BENCH / 05</span><span class="comp-station-code">HANGAR 78 · BUILD BENCH / 06</span></p><h1 id="detailsTitle">Stats</h1></div><img src="strike-freedom-header.webp?r=9" alt="" width="275" height="90"></header><p id="detailHint">Connect your channel to compare recent periods, traffic sources, and videos.</p><section id="statsDiagnostic"><p class="bench-kicker">H78 / PERFORMANCE BRIEF</p><h2>What changed on your channel</h2><div id="statsComparePanel"></div></section><div id="appContent" style="display:none; flex-direction:column; gap:20px;">
     <div class="card lifetime-card" id="statsLifetime">
       <div class="sectiontitle" style="display:flex;align-items:center;gap:6px;justify-content:space-between;">
         <span>🏆 Lifetime / All-Time Baseline</span>
@@ -320,6 +321,7 @@
   </div>
 </section>
 
+  </div>
 </div><div class="modal-bg" id="clearModal">
   <div class="modal">
     <div style="font-weight:600; margin-bottom:8px;">Clear all tracked data?</div>
@@ -331,10 +333,10 @@
   </div>
 </div>
 
-<script src="./g05-analytics.js"></script>
+<script src="./g05-analytics.js?r=9"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-build-bench.8";
+const APP_VERSION = "G.05-build-bench.9";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -519,7 +521,7 @@ async function getChannelInfo() {
     if(res.result.items?.length!==1)throw Error('Expected exactly one authenticated channel');
     const ch = res.result.items[0];
     return {
-      id: ch.id, title: ch.snippet.title, thumbnail: ch.snippet.thumbnails?.default?.url,
+      id: ch.id, title: ch.snippet.title, thumbnail: ["high","medium","default"].map(key=>H78G05.safeThumbnail(ch.snippet.thumbnails?.[key]?.url)).find(Boolean)||H78G05.channelBrandFallback(ch.id).avatar||null,
       publishedAt: ch.snippet.publishedAt,
       subscriberCount: ch.statistics.hiddenSubscriberCount ? null : parseInt(ch.statistics.subscriberCount, 10),
       viewCount: parseInt(ch.statistics.viewCount, 10), videoCount: parseInt(ch.statistics.videoCount, 10),
@@ -850,7 +852,7 @@ async function resolveChannelByHandle(handle) {
     if (!res.result.items || !res.result.items.length) throw new Error(`No channel found for @${clean}`);
     const ch = res.result.items[0];
     return {
-      id: ch.id, handle: id ? '' : '@'+clean, title: ch.snippet.title, thumbnail: ch.snippet.thumbnails?.default?.url,
+      id: ch.id, handle: id ? '' : '@'+clean, title: ch.snippet.title, thumbnail: ["high","medium","default"].map(key=>H78G05.safeThumbnail(ch.snippet.thumbnails?.[key]?.url)).find(Boolean)||H78G05.channelBrandFallback(ch.id).avatar||null,
       publishedAt: ch.snippet.publishedAt,
       country: /^[A-Z]{2}$/.test(ch.snippet.country??"")?ch.snippet.country:null,
       subscriberCount: ch.statistics.hiddenSubscriberCount ? null : parseInt(ch.statistics.subscriberCount, 10),
@@ -1457,7 +1459,19 @@ function renderPerformanceSummary() {
 // ================= MAIN RENDER =================
 function render() {
   if (state.channelInfo) {
-    document.getElementById('logoContainer').innerHTML = H78G05.safeThumbnail(state.channelInfo.thumbnail) ? `<img src="${H78G05.escapeHTML(H78G05.safeThumbnail(state.channelInfo.thumbnail))}">` : '▶';
+    const icon=document.getElementById('logoContainer');
+    const picture=H78G05.safeThumbnail(state.channelInfo.thumbnail);
+    icon.textContent='78';
+    if(picture){
+      const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';
+      img.onerror=()=>{
+        if(!img.isConnected)return;
+        const fallback=H78G05.channelBrandFallback(state.channelInfo?.id).avatar;
+        if(fallback&&img.src!==fallback){img.src=fallback;return;}
+        icon.textContent='78';
+      };
+      img.src=picture;icon.replaceChildren(img);
+    }
     document.getElementById('channelNameLabel').textContent = state.channelInfo.title;
     document.getElementById('pullCount').textContent = `${state.pulls.length} snapshot${state.pulls.length!==1?'s':''} · connected to YouTube API`;
   }
@@ -1563,22 +1577,22 @@ function render() {
   }
 }
 </script>
-<script src="coverage-api.js?r=8"></script>
-<script src="briefing.js?r=8"></script>
-<script src="posts-csv.js?r=8"></script>
-<script src="posts.js?r=8"></script>
-<script src="evidence.js?r=8"></script>
-<script src="kpi.js?r=8"></script>
-<script src="reach-reporting.js?r=8"></script>
-<script src="kpi-ui.js?r=8"></script>
-<script src="trend-chart.js?r=8"></script>
-<script src="benchmark-public.js?r=8"></script>
-<script src="compare-view.js?r=8"></script>
-<script src="field-recon.js?r=8"></script>
-<script src="forecast-view.js?r=8"></script>
-<script src="bench-score.js?r=8"></script>
-<script src="content-library.js?r=8"></script>
-<script src="stats-diagnostic.js?r=8"></script>
-<script src="briefing-ui.js?r=8"></script>
+<script src="coverage-api.js?r=9"></script>
+<script src="briefing.js?r=9"></script>
+<script src="posts-csv.js?r=9"></script>
+<script src="posts.js?r=9"></script>
+<script src="evidence.js?r=9"></script>
+<script src="kpi.js?r=9"></script>
+<script src="reach-reporting.js?r=9"></script>
+<script src="kpi-ui.js?r=9"></script>
+<script src="trend-chart.js?r=9"></script>
+<script src="benchmark-public.js?r=9"></script>
+<script src="compare-view.js?r=9"></script>
+<script src="field-recon.js?r=9"></script>
+<script src="forecast-view.js?r=9"></script>
+<script src="bench-score.js?r=9"></script>
+<script src="content-library.js?r=9"></script>
+<script src="stats-diagnostic.js?r=9"></script>
+<script src="briefing-ui.js?r=9"></script>
 </body>
 </html>
