@@ -51,7 +51,7 @@ const Briefing = (() => {
       }
       return {views,totals,reconciled:matches.views,channel,matches};
     }
-    return {end,current,previous,now:group(current,1),prior:group(previous,weekly?1:previous.length)};
+    return {end,current,previous,baselineHours:previous.map(d=>observed.get(d)?.watchTimeHours),now:group(current,1),prior:group(previous,weekly?1:previous.length)};
   }
   return {formats,fixture,summarize};
 })();

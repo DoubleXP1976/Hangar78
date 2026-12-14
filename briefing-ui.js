@@ -67,6 +67,7 @@ async function loadBrief(){
   drawBrief();
 }
 function resetBrief(){
+  window.dispatchEvent(new Event("h78-session-ended"));
   ++briefRequest;report=Briefing.fixture();loadError="";formatError="";state.earn=[];state.posts=[];resetPostForm();
   el("earnForm").reset();el("earnHistory").textContent="";el("channelNameLabel").textContent="HANGAR 78";el("logoContainer").textContent="78";el("pullCount").textContent="Channel briefing";changeView("daily");
 }
@@ -79,3 +80,15 @@ el("earnForm").onsubmit=e=>{
   try{saveBundle({...state,earn});state.earn=earn;drawBrief();}catch{el("earnHistory").textContent="Entry could not be saved. Check the date and values.";}
 };
 changeView("daily");
+
+async function openEvidence(button){
+  const panel=el("drillResult"),selected=report,selectedView=view,epoch=state.sessionEpoch;
+  const active=()=>button.isConnected&&panel.isConnected&&selected===report&&selectedView===view&&epoch===state.sessionEpoch;
+  button.disabled=true;panel.textContent="Comparing matching dates…";
+  try{
+    const drill=await import("./drilldown.mjs");
+    if(!active())return;
+    await drill.show(panel,Briefing.summarize(selected,view==="weekly"),active);
+  }catch{if(active())panel.textContent="Details unavailable. Retry the comparison.";}
+  finally{if(active())button.disabled=false;}
+}

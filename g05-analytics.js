@@ -90,7 +90,7 @@ function createH78G05(){
   }
   function backup(state,now=new Date()){
     const channelId=state.channelInfo?.id;
-    const b={schemaVersion:"1.0.0",version:"G.05-briefing.3",posts:state.posts,earn:state.earn,channelId,exportedAt:now.toISOString(),source:"YouTube Analytics API and YouTube Data API",reportingTimezone:"America/Los_Angeles",pulls:state.pulls,lifetime:state.lifetime,recent28:state.recent28,quarterPlans:state.quarterPlans,monetization:{source:"YouTube Studio Earn (not retrieved)",eligiblePublicWatchHours:null,qualifyingShortsViews:null,qualifyingPublicUploads90d:null,thresholds},limitations:["Top videos are a ranked sample, not channel totals.","General analytics watch time is not eligible watch time.","No automatic transmission or cloud synchronization."]};
+    const b={schemaVersion:"1.0.0",version:"G.05-briefing.4",posts:state.posts,earn:state.earn,channelId,exportedAt:now.toISOString(),source:"YouTube Analytics API and YouTube Data API",reportingTimezone:"America/Los_Angeles",pulls:state.pulls,lifetime:state.lifetime,recent28:state.recent28,quarterPlans:state.quarterPlans,monetization:{source:"YouTube Studio Earn (not retrieved)",eligiblePublicWatchHours:null,qualifyingShortsViews:null,qualifyingPublicUploads90d:null,thresholds},limitations:["Top videos are a ranked sample, not channel totals.","General analytics watch time is not eligible watch time.","No automatic transmission or cloud synchronization."]};
     if(!validBackup(b,channelId))throw Error("Invalid or unbound analytics; refresh before exporting");
     return {...b,...sanitizeBackup(b,channelId,now)};
   }

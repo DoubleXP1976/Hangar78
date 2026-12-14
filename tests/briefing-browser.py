@@ -46,8 +46,16 @@ with sync_playwright() as runner:
         page.get_by_text("Import failed.",exact=False).wait_for()
         assert page.locator("#postsHistory").inner_text()==before
         page.get_by_role("button",name="Daily Pulse",exact=True).click()
-        assert page.locator("#briefPanel h2").all_text_contents()[:3]==["What changed","What drove the change","What to try next"]
+        assert page.locator("#briefPanel h2").all_text_contents()[:3]==["What changed","Why it matters","Improve · Uploads"]
         assert page.locator("#briefPanel h2").last.bounding_box()["y"] < page.locator("#briefPanel figure").bounding_box()["y"]
+        drill=page.get_by_role("button",name="Compare traffic and videos")
+        drill.focus()
+        page.keyboard.press("Enter")
+        page.get_by_text("Weathering guide",exact=False).wait_for()
+        assert "YouTube search" in page.locator("#drillResult").inner_text()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.get_by_text("Sources / How we know",exact=True).click()
+        assert page.get_by_role("link",name="Metric definitions and video-attributed subscribers").is_visible()
         assert external==[]
         page.get_by_role("button",name="Connect read-only channel").click()
         page.get_by_role("button",name="Retry Google connection").wait_for()
@@ -74,6 +82,27 @@ with sync_playwright() as runner:
     page.get_by_text("Connected channel",exact=True).wait_for()
     page.get_by_text("Reported through",exact=False).wait_for()
     assert page.evaluate("requests.map(q=>q.dimensions)")==["day","day,creatorContentType"]
+    page.evaluate("""() => {
+      const query=gapi.client.youtubeAnalytics.reports.query;
+      gapi.client.youtubeAnalytics.reports.query=async q=>{
+        if(q.dimensions==="insightTrafficSourceType")throw Error("Synthetic unavailable");
+        if(q.dimensions==="video,creatorContentType"){
+          if(window.pauseItem)await new Promise(done=>{window.finishItem=done});
+          return {result:{columnHeaders:["video","creatorContentType","views","estimatedMinutesWatched","subscribersGained"].map(name=>({name})),rows:[["abcdefghijk","VIDEO_ON_DEMAND",11,22,0]]}};
+        }
+        return query(q);
+      };
+    }""")
+    page.get_by_role("button",name="Compare traffic and videos").click()
+    page.get_by_text("Traffic report unavailable",exact=False).wait_for()
+    page.locator("#drillResult").get_by_text("abcdefghijk",exact=False).first.wait_for()
+    page.get_by_role("button",name="Weekly Debrief").click()
+    page.evaluate("window.pauseItem=true")
+    page.get_by_role("button",name="Compare traffic and videos").click()
+    page.wait_for_function("typeof window.finishItem==='function'")
+    page.get_by_role("button",name="Daily Pulse",exact=True).click()
+    page.evaluate("window.finishItem()")
+    assert page.locator("#drillResult").inner_text()==""
     page.get_by_role("button",name="Snapshots & traffic").click()
     page.get_by_role("button",name="Custom Range",exact=False).click()
     assert page.locator("#customStartDate").is_visible()

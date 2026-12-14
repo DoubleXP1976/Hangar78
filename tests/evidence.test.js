@@ -2,6 +2,7 @@
 const assert=require("node:assert/strict");
 const B=require("../briefing"),H=require("../g05-analytics");
 global.H78G05=H;
+global.Briefing=B;
 const {metricChange,trafficEvidence}=require("../evidence");
 const csv=require("../posts-csv");
 const data=B.fixture(),s=B.summarize(data,false),week=B.summarize(data,true);
@@ -33,3 +34,10 @@ assert.deepEqual(parse('2026-12-01,"Test, ""A""",Poll,first_24h,0,,3')[0],{date:
 assert.throws(()=>parse("2026-12-01,Example,Poll,cumulative,0,,3"),/first_24h/);
 assert.throws(()=>parse("2026-12-13,Example,Poll,first_24h,0,,3"),/date/);
 console.log("Evidence, reconciliation, scoped traffic and CSV cases passed");
+const {channelDecision}=require("../evidence");
+const daily=B.summarize(B.fixture(),false);
+assert.equal(channelDecision(daily,false).heading,"Improve · Uploads");
+assert.match(channelDecision({...daily,baselineHours:[10,14,12,13]},false).heading,/Hold/);
+assert.match(channelDecision({...daily,prior:null},false).heading,/Hold/);
+const reversed={...daily,now:daily.prior,prior:daily.now,baselineHours:[]};
+assert.match(channelDecision(reversed,false).heading,/Sustain/);

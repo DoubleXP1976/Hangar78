@@ -40,6 +40,33 @@ function trafficEvidence(snapshotList,id,summary){
   }
   return findings.join(" ")||null;
 }
+function channelDecision(s,weekly){
+  const a=s.now,b=s.prior;
+  const period=weekly?"the next complete 28-day window":"the next reported matching weekday";
+  const hold=(why)=>({heading:"Hold the current plan",why,action:"Keep the current mix until another comparable window is available.",judge:"Recheck channel views and watch hours on "+period+"."});
+  if(!a||!b||(!weekly&&s.previous.length<2))return hold("Coverage is too thin to distinguish a repeatable change.");
+  const current=a.channel.estimatedMinutesWatched,prior=b.channel.estimatedMinutesWatched;
+  if(!measured(current)||!measured(prior)||!prior||!b.views)return hold("A missing watch-time measure or zero baseline prevents a meaningful comparison.");
+  if(!weekly&&s.baselineHours?.length>1&&s.baselineHours.every(measured)&&current/60>=Math.min(...s.baselineHours)&&current/60<=Math.max(...s.baselineHours))return hold("Watch time is inside the observed range for your matched weekdays ("+display(Math.min(...s.baselineHours))+"–"+display(Math.max(...s.baselineHours))+" hours). One day inside that range gives little basis for a format change.");
+  const viewDelta=a.views-b.views, hourDelta=(current-prior)/60;
+  const why=viewDelta>0&&hourDelta<0?"More plays delivered fewer total watch hours. The additional viewing volume did not cover the lost viewing time.":viewDelta<0&&hourDelta>0?"Fewer plays delivered more total watch time. Viewing volume alone understates this period’s contribution.":hourDelta>0?"Viewers spent more time with the channel overall.":"Channel watch time "+(hourDelta<0?"fell.":"held steady.");
+  if(!a.matches.estimatedMinutesWatched||!b.matches.estimatedMinutesWatched)return {...hold(why+" Format watch time has not reconciled."),action:"Compare matched traffic and video rows below before changing the content mix."};
+  const parts=[];
+  for(const [kind,name] of Object.entries(Briefing.formats)){
+    const x=a.totals[kind],y=b.totals[kind];
+    if(!x&&!y)continue;
+    if(!measured(x?.estimatedMinutesWatched)||!measured(y?.estimatedMinutesWatched))return hold(why+" Format coverage is partial.");
+    parts.push({kind,name,now:x.estimatedMinutesWatched/60,prior:y.estimatedMinutesWatched/60,delta:(x.estimatedMinutesWatched-y.estimatedMinutesWatched)/60});
+  }
+  parts.sort((x,y)=>hourDelta<0?x.delta-y.delta:y.delta-x.delta);
+  const lead=parts[0];
+  if(!lead||!hourDelta||!lead.delta)return hold(why);
+  const improve=hourDelta<0;
+  const experiment={VIDEO_ON_DEMAND:"test a follow-up to an upload that retained watch hours",LIVE_STREAM:"test a return to a stream topic that retained watch hours",SHORTS:"test a second Short on a topic that held engaged viewing time"};
+  return {heading:(improve?"Improve":"Sustain")+" · "+lead.name,why:why+" "+lead.name+" contributed "+signedValue(lead.delta)+" watch hours to the channel’s "+signedValue(hourDelta)+"-hour change.",
+    action:"For your next "+(lead.kind==="LIVE_STREAM"?"stream":lead.kind==="SHORTS"?"Short":"release")+", "+(experiment[lead.kind]||"revisit a topic with sustained viewing time")+". Use the matched videos below to choose a candidate.",
+    judge:"Judge the test on "+period+": compare "+lead.name+" watch hours with "+display(lead.now)+" this period and "+display(lead.prior)+" in the baseline. A single comparison cannot establish the effect of the change."};
+}
 function briefEvidence(s,weekly,pulls,id){
   const a=s.now,b=s.prior;
   const net=x=>measured(x?.subscribersGained)&&measured(x?.subscribersLost)?x.subscribersGained-x.subscribersLost:null;
@@ -74,8 +101,7 @@ function briefEvidence(s,weekly,pulls,id){
   const x=sec(a),y=sec(b);
   if(measured(x)&&measured(y))lines.push("Shorts watch time per engaged view averaged "+display(x)+" seconds versus "+display(y)+" previously.");
   const traffic=trafficEvidence(pulls||[],id,s);
-  const hoursDown=measured(metrics[1][1])&&measured(metrics[1][2])&&metrics[1][1]<metrics[1][2];
-  const next=!a||!b?"Check reporting coverage in Studio and compare again once both periods have daily rows.":hoursDown&&a?.views>b?.views?"Views rose while watch hours fell. In Studio, compare the top watch-time contributors in each period and check which uploads or streams lost hours.":"Open Studio for these dates and compare the biggest format changes against their traffic sources.";
-  return `<h2>What changed</h2><table class="evidence"><thead><tr><th>Metric</th><th>Current</th><th>${weekly?"Prior":"Weekday avg."}</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>${!weekly&&s.previous.length<4?"<p>Partial weekday baseline · "+s.previous.length+" of 4 days reported.</p>":""}<h2>What drove the change</h2><p>${lines.join("<br>")||"Format contributions unavailable or flat. A contribution requires matching daily channel and format totals for that metric."}</p><h2>What to try next</h2><p>${next}</p><small>${traffic||"No comparable traffic-source breakdown for these dates. The source of the change is unverified."}</small>`;
+  const decision=channelDecision(s,weekly);
+  return `<h2>What changed</h2><table class="evidence"><thead><tr><th>Metric</th><th>Current</th><th>${weekly?"Prior":"Weekday avg."}</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>${!weekly&&s.previous.length<4?"<p>Partial weekday baseline · "+s.previous.length+" of 4 days reported.</p>":""}<h2>Why it matters</h2><p>${decision.why}</p><h2>${decision.heading}</h2><p><b>Test</b> · ${decision.action}</p><p><b>Judge it</b> · ${decision.judge}</p><details><summary>Observed format contributions</summary><p>${lines.join("<br>")||"Insufficient matched format evidence."}</p><small>${traffic||"Traffic attribution needs matched reports."}</small></details><button type="button" id="drillButton" onclick="openEvidence(this)">Compare traffic and videos</button><div id="drillResult" role="status"></div><details><summary>Sources / How we know</summary><p>The table compares observed channel totals. Format contributions use independent daily reports that sum to those totals. The proposed test is a hypothesis. These reports do not establish thumbnail CTR, retention at a specific moment, unique reach, publishing cadence or algorithm behavior. Analytics watch hours measure viewing time; qualified public hours are recorded separately under Earn.</p><p><a href="https://developers.google.com/youtube/analytics/channel_reports">YouTube channel report dimensions and combinations</a> · <a href="https://developers.google.com/youtube/analytics/metrics">Metric definitions and video-attributed subscribers</a> · <a href="https://support.google.com/youtube/answer/72851">YouTube Partner Program eligibility</a></p></details>`;
 }
-if(typeof module!=="undefined")module.exports={metricChange,trafficEvidence};
+if(typeof module!=="undefined")module.exports={metricChange,trafficEvidence,channelDecision};

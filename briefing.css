@@ -19,3 +19,4 @@ figure{margin:18px 0}figure svg{fill:#72a6ad;max-width:100%}figcaption{font-size
 #postsSummary,#postsHistory{overflow-wrap:anywhere}#postsHistory p{padding-bottom:8px;border-bottom:1px solid #495056}
 #briefPanel .evidence{width:100%;table-layout:auto;font-size:clamp(.74rem,2.6vw,.95rem);border-collapse:collapse}
 .evidence td,.evidence th{padding:5px;text-align:right;white-space:normal}.evidence th:first-child{text-align:left}.evidence td:last-child{color:#edd1b8}
+#drillButton{margin:12px 0}#drillResult section{border-left:2px solid #688b92;padding-left:12px;overflow-wrap:anywhere}#briefPanel details{margin:12px 0}#briefPanel summary{cursor:pointer}
