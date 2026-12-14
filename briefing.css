@@ -13,3 +13,7 @@ body:has(#appContent[style*="flex;"]:not([style*="none"])) #detailHint{display:n
 @media(max-width:600px){.header,.container{padding:12px}.header{position:static}.fetch-options{display:grid;grid-template-columns:1fr 1fr}.container input{max-width:100%}.title-row{gap:4px}#briefNav button{font-size:.88rem}.formats{gap:6px}.formats section{padding:8px 12px}.fetch-cta-row>*{min-width:0}}
 figure{margin:18px 0}figure svg{fill:#72a6ad;max-width:100%}figcaption{font-size:.8rem;color:#acbabe}
 .fetch-opt{color:inherit}.fetch-opt span{display:block}
+#postsForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;background:#22292d;padding:16px}
+#postsForm h2,#postsForm small{grid-column:1/-1;margin:0}#posts label{display:grid;gap:3px}
+#posts input,#posts select,#posts button{min-width:0;max-width:100%;padding:7px;font:inherit}#postsEnd{width:12rem}
+#postsSummary,#postsHistory{overflow-wrap:anywhere}#postsHistory p{padding-bottom:8px;border-bottom:1px solid #495056}

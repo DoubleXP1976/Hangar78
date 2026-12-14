@@ -19,3 +19,10 @@ const bundle=H.backup({channelInfo:{id},pulls:[],lifetime:null,recent28:null,qua
 assert.deepEqual(H.sanitizeBackup(bundle,id).earn,earn);
 assert.equal(H.validBackup({...bundle,earn:[...earn,...earn]},id),false);
 console.log("Briefing comparison, coverage, reconciliation and Earn backup checks passed");
+const post={date:"2026-11-11",kind:"Poll",name:"Fixture",impressions:null,reactions:0,votes:0};
+assert.deepEqual(H.sanitizeBackup({...bundle,posts:[{...post,extra:"omit"}]},id).posts,[post]);
+assert.deepEqual(H.sanitizeBackup({...bundle,posts:undefined},id).posts,[]);
+for(const bad of [[post,post],[{...post,kind:"Text"}],[{...post,reactions:-1}],[{...post,votes:0.5}],[{...post,name:""}]]){
+  assert.equal(H.validBackup({...bundle,posts:bad},id),false);
+}
+console.log("Posts backup compatibility, allowlist and invalid-entry checks passed");

@@ -4,7 +4,8 @@ let report=Briefing.fixture(), view="daily", loadError="", formatError="";
 function changeView(next){
   view=next;
   document.querySelectorAll("#briefNav button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===view)));
-  el("briefPanel").hidden=view==="details";
+  el("briefPanel").hidden=view==="details"||view==="posts";
+  el("posts").hidden=view!=="posts";
   el("details").hidden=view!=="details";
   el("earn").hidden=view!=="earn";
   drawBrief();
@@ -14,6 +15,7 @@ function drawBrief(){
   const number=v=>Number.isFinite(v)?v.toLocaleString("en-US",{maximumFractionDigits:1}):"—";
   const signed=v=>(v>0?"+":"")+number(v);
   el("source").textContent=state.isSignedIn?"Connected channel":"Synthetic demo";
+  if(view==="posts"){drawPosts();return;}
   if(view==="earn"){
     panel.innerHTML="<h1>Studio Earn</h1><p>Ads-tier entry requires 1,000 subscribers plus either qualified public watch hours (365 days) or qualified Shorts views (90 days).</p><p>Through Jan 31, 2027 · 4,000 hours or 10M views<br>From Feb 1, 2027 · 8,000 hours or 20M views for new applicants.</p><p><a href='https://support.google.com/youtube/answer/12843009'>YouTube Partner Program changes</a></p>";
     el("earnForm").hidden=!state.channelInfo;
@@ -68,7 +70,7 @@ async function loadBrief(){
   drawBrief();
 }
 function resetBrief(){
-  ++briefRequest;report=Briefing.fixture();loadError="";formatError="";state.earn=[];
+  ++briefRequest;report=Briefing.fixture();loadError="";formatError="";state.earn=[];state.posts=[];resetPostForm();
   el("earnForm").reset();el("earnHistory").textContent="";el("channelNameLabel").textContent="HANGAR 78";el("logoContainer").textContent="78";el("pullCount").textContent="Channel briefing";changeView("daily");
 }
 el("earnForm").onsubmit=e=>{

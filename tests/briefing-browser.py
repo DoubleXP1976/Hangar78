@@ -1,4 +1,6 @@
 """Run against the static app served on port 3000. Requires Playwright and Chromium."""
+import os
+APP_URL=os.environ.get("H78_TEST_URL","http://localhost:3000/")
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as runner:
@@ -8,19 +10,29 @@ with sync_playwright() as runner:
         errors, external = [], []
         page.on("pageerror", lambda e: errors.append(str(e)))
         def route(request):
-            if request.request.url.startswith("http://localhost:3000/"):
+            if request.request.url.startswith(APP_URL):
                 request.continue_()
             else:
                 external.append(request.request.url)
                 request.abort()
         page.route("**/*", route)
-        page.goto("http://localhost:3000/")
+        page.goto(APP_URL)
         assert page.get_by_role("heading", name="Daily Pulse").is_visible()
         page.keyboard.press("Tab")
         assert page.locator(":focus").count()
-        for name in ["Weekly Debrief","Earn","Snapshots & traffic","Daily Pulse"]:
+        for name in ["Weekly Debrief","Posts","Earn","Snapshots & traffic","Daily Pulse"]:
             page.get_by_role("button",name=name,exact=True).click()
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,name)
+        page.get_by_role("button",name="Posts",exact=True).click()
+        assert "150 first-day impressions versus 110" in page.locator("#postsSummary").inner_text()
+        page.locator("#postsEnd").fill("2026-11-30")
+        assert "averaged" not in page.locator("#postsSummary").inner_text()
+        page.get_by_label("Publication date").fill("2026-11-30")
+        page.get_by_label("Post name").fill("Mobile sample")
+        page.get_by_label("Reactions",exact=True).fill("0")
+        page.get_by_role("button",name="Save post").click()
+        assert "Mobile sample · Text · impressions — · reactions 0" in page.locator("#postsHistory").inner_text()
+        assert page.evaluate("localStorage.length")==0
         assert external==[]
         page.get_by_role("button",name="Connect read-only channel").click()
         page.get_by_role("button",name="Retry Google connection").wait_for()
@@ -28,7 +40,7 @@ with sync_playwright() as runner:
         assert not errors,errors
         page.close()
     page = browser.new_page(viewport={"width":320,"height":840})
-    page.goto("http://localhost:3000/")
+    page.goto(APP_URL)
     page.evaluate("""() => {
       window.google={accounts:{oauth2:{initTokenClient:opts=>({requestAccessToken:()=>opts.callback({access_token:'fixture'})}),revoke(){}}}};
       const fixture=Briefing.fixture();
@@ -56,6 +68,13 @@ with sync_playwright() as runner:
         page.locator(f"#earnForm [name={name}]").fill(value)
     page.get_by_role("button",name="Save dated entry").click()
     assert "12.5 qualified hours" in page.locator("#earnHistory").inner_text()
+    page.get_by_role("button",name="Posts",exact=True).click()
+    assert "No posts recorded" in page.locator("#postsHistory").inner_text()
+    page.get_by_label("Publication date").fill("2026-11-11")
+    page.get_by_label("Post name").fill("Channel A synthetic")
+    page.get_by_label("Post type").select_option("Poll")
+    page.get_by_label("Poll votes").fill("0")
+    page.get_by_role("button",name="Save post").click()
     with page.expect_download() as event:
         page.get_by_role("button",name="Backup",exact=False).click()
     import json
@@ -65,5 +84,28 @@ with sync_playwright() as runner:
     page.get_by_role("button",name="Sign Out").click()
     assert page.get_by_text("Synthetic demo",exact=True).is_visible()
     assert page.locator("#earnHistory").inner_text()==""
+    assert backup["posts"]==[dict(date="2026-11-11",name="Channel A synthetic",kind="Poll",impressions=None,reactions=None,votes=0)]
+    page.evaluate("""() => {
+      gapi.client.youtube.channels.list=async()=>({result:{items:[{id:'UC'+'b'.repeat(22),snippet:{title:'Channel B'},statistics:{},contentDetails:{}}]}});
+    }""")
+    page.get_by_role("button",name="Sign in with Google").click()
+    page.get_by_text("Connected channel",exact=True).wait_for()
+    page.get_by_role("button",name="Posts",exact=True).click()
+    assert "No posts recorded" in page.locator("#postsHistory").inner_text()
+    page.locator("#restoreInput").set_input_files(str(event.value.path()))
+    page.wait_for_function("document.getElementById('fetchStatus').textContent.includes('Restore rejected')")
+    assert "Channel A synthetic" not in page.locator("#postsHistory").inner_text()
+    page.get_by_role("button",name="Sign Out").click()
+    page.evaluate("""() => {
+      gapi.client.youtube.channels.list=async()=>({result:{items:[{id:'UC'+'a'.repeat(22),snippet:{title:'Channel A'},statistics:{},contentDetails:{}}]}});
+    }""")
+    page.get_by_role("button",name="Sign in with Google").click()
+    page.get_by_text("Connected channel",exact=True).wait_for()
+    page.get_by_role("button",name="Posts",exact=True).click()
+    assert "Channel A synthetic" in page.locator("#postsHistory").inner_text()
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("#restoreInput").set_input_files(str(event.value.path()))
+    page.wait_for_function("document.getElementById('fetchStatus').textContent.includes('Restored')")
+    assert "votes 0" in page.locator("#postsHistory").inner_text()
     browser.close()
 print("Chromium fixture navigation, mobile widths, focus and blocked Google passed")

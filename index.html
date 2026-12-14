@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-briefing.1</title>
+<title>HANGAR 78 Analytics Tracker — G.05-briefing.2</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -209,7 +209,7 @@
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.05-briefing.1</span>
+        <span class="version-badge" id="versionBadge">G.05-briefing.2</span>
         <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Version G.04 · Live API<br>Development briefing</div></div>
       </div>
       <div class="sub" id="pullCount">Channel briefing</div>
@@ -222,10 +222,25 @@
   <nav id="briefNav" aria-label="Briefing views">
     <button data-view="daily" onclick="changeView('daily')">Daily Pulse</button>
     <button data-view="weekly" onclick="changeView('weekly')">Weekly Debrief</button>
+    <button data-view="posts" onclick="changeView('posts')">Posts</button>
     <button data-view="earn" onclick="changeView('earn')">Earn</button>
     <button data-view="details" onclick="changeView('details')">Snapshots &amp; traffic</button>
   </nav>
   <div id="source"></div><main id="briefPanel"></main>
+  <section id="posts" hidden>
+    <h1>Community Posts</h1><p>Record each post’s first 24 hours from Studio. Leave unavailable counts blank.</p>
+    <label>Compare through <input type="date" id="postsEnd" required></label>
+    <div id="postsSummary"></div>
+    <form id="postsForm"><h2>Record a post</h2>
+      <label>Publication date <input type="date" name="date" required></label>
+      <label>Post name <input name="name" maxlength="160" required></label>
+      <label>Post type <select name="kind"><option>Text</option><option>Image</option><option>Poll</option><option>Quiz</option><option>Video</option><option>Other</option></select></label>
+      <label>Impressions <input type="number" min="0" name="impressions"></label>
+      <label>Reactions <input type="number" min="0" name="reactions"></label>
+      <label>Poll votes <input type="number" min="0" name="votes" disabled></label>
+      <button>Save post</button><small>Saving the same date, name and type updates its counts.</small>
+    </form><p id="postsStatus" role="status"></p><h2>Recorded posts</h2><div id="postsHistory"></div>
+  </section>
   <section id="earn" hidden><form id="earnForm" hidden><h2>Record Studio Earn totals</h2>
   <label>As of <input type="date" name="date" required></label>
   <label>Qualified watch hours <input type="number" name="hours" min="0" step="any" required></label>
@@ -309,7 +324,7 @@
 <script src="./g05-analytics.js"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-briefing.1";
+const APP_VERSION = "G.05-briefing.2";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -323,7 +338,7 @@ const STORAGE_KEY = "hangar78-g05-dev-pulls-v1";
 const LIFETIME_KEY = "hangar78-g05-dev-lifetime-v1";
 const RECENT28_KEY = "hangar78-g05-dev-recent28-v1";
 const QUARTER_PLANS_KEY = "hangar78-g05-dev-quarterplans-v1";
-const BUNDLE_KEY = "hangar78-g05-dev-bundle-v2";
+const BUNDLE_KEY = "hangar78-g05-dev-posts-bundle-v1";
 const DERIVED_METRICS_APPROVED = false;
 
 let state = {
@@ -358,8 +373,8 @@ function saveLifetime(){saveBundle();}
 function saveRecent28(){saveBundle();}
 function saveQuarterPlans(){try{saveBundle();}catch(e){setFetchStatus('err','Could not save development plan.');}}
 function deleteDevelopmentData(){
- if(!state.channelInfo||!confirm('Delete all local G.05 data for this channel? G.04 is unaffected.'))return;
- for(const base of [BUNDLE_KEY,STORAGE_KEY,LIFETIME_KEY,RECENT28_KEY,QUARTER_PLANS_KEY])localStorage.removeItem(scopedKey(base));
+ if(!state.channelInfo||!confirm('Delete this Posts build’s local records for the active channel?'))return;
+ localStorage.removeItem(scopedKey(BUNDLE_KEY));
  handleSignOut(false);
 }
 
@@ -462,6 +477,7 @@ async function onSignedIn(epoch) {
     if (!H78G05.channelOK(info.id)) throw Error('Invalid channel identity');
     state.channelInfo = info;
     loadLocalData();
+    resetPostForm();
     document.getElementById('signinCard').style.display = 'none';
     document.getElementById('appContent').style.display = 'flex';
     setSigninStatus(null, '');
@@ -1556,6 +1572,7 @@ function render() {
 }
 </script>
 <script src="briefing.js"></script>
+<script src="posts.js"></script>
 <script src="briefing-ui.js"></script>
 </body>
 </html>
