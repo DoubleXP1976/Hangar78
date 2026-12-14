@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-build-bench.11</title>
+<title>HANGAR 78 Analytics Tracker — G.05-build-bench.12</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -205,8 +205,9 @@
 <link rel="stylesheet" href="seed-command.css?r=9">
 <link rel="stylesheet" href="manga-panels.css?r=10">
 <link rel="stylesheet" href="hangar-panel-edition.css?r=11">
+<link rel="stylesheet" href="hangar-ink.css?r=12">
 </head>
-<body class="seed-command manga-edition hangar-panels">
+<body class="seed-command manga-edition hangar-panels hangar-ink">
 
 <div class="header">
   <div class="brand">
@@ -214,19 +215,19 @@
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.05-build-bench.11</span>
-        <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Build Bench R11 · Hangar 78 Panel Edition<br>Development briefing</div></div>
+        <span class="version-badge" id="versionBadge">G.05-build-bench.12</span>
+        <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Build Bench R12 · Hangar 78 Ink Edition<br>Development briefing</div></div>
       </div>
       <div class="sub" id="pullCount">Channel briefing</div>
     </div>
   </div>
-  <div class="command-serial" aria-hidden="true"><span>VOL. 01 / 11</span><b>HANGAR PANEL EDITION</b></div>
+  <div class="command-serial" aria-hidden="true"><span>VOL. 01 / 12</span><b>INK EDITION</b></div>
   <div id="headerActions" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
 </div>
 
 <div class="container" id="mainContainer">
   <nav id="briefNav" aria-label="Dashboard stations">
-    <span class="command-nav-label" aria-hidden="true">Chapter index</span>
+    <span class="command-nav-label" aria-hidden="true">Read by chapter</span>
     <button data-view="daily" onclick="changeView('daily')"><span aria-hidden="true">01</span>Daily Pulse</button>
     <button data-view="weekly" onclick="changeView('weekly')"><span aria-hidden="true">02</span>Weekly Debrief</button>
     <button data-view="posts" onclick="changeView('posts')"><span aria-hidden="true">03</span>My Content</button>
@@ -338,7 +339,7 @@
 <script src="./g05-analytics.js?r=9"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-build-bench.11";
+const APP_VERSION = "G.05-build-bench.12";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -1596,6 +1597,6 @@ function render() {
 <script src="bench-score.js?r=9"></script>
 <script src="content-library.js?r=9"></script>
 <script src="stats-diagnostic.js?r=11"></script>
-<script src="briefing-ui.js?r=11"></script>
+<script src="briefing-ui.js?r=12"></script>
 </body>
 </html>

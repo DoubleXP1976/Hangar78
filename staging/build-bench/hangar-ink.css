@@ -1,0 +1,193 @@
+/* Hangar 78 / Ink Edition. Spread geometry is drawn under content, never cut out of text. */
+.seed-command.manga-edition.hangar-panels.hangar-ink{
+ --ink-black:#131216;--ink-paper:#fff6e7;--ink-orange:#ff8032;--ink-rust:#a8390b;
+ --ink-dark:#211e21;--ink-gutter:clamp(7px,1.2vw,16px);
+ background:repeating-linear-gradient(132deg,#f9803f10 0 1px,transparent 1px 27px),#1a1718;
+ color:#201b18;
+}
+.hangar-ink .header{border-bottom:5px solid #111014!important;background:linear-gradient(112deg,#fff6e7 0 84%,#ff8032 84% 85%,#f4e2c9 85%)!important}
+.hangar-ink .command-stage{
+ --folio:"01";--name:"DAILY PULSE";margin:0;padding:clamp(10px,1.55vw,25px);
+ background:#fff6e7;border:4px solid #171216;box-shadow:7px 8px 0 #070608;
+ color:#221c18;isolation:isolate;
+}
+.hangar-ink .command-stage::after{
+ content:"HANGAR 78  /  " var(--folio) "  /  " var(--name);
+ display:block;border-top:2px solid #221914;margin-top:1.2rem;padding:.38rem .25rem 0;
+ text-align:right;font:800 .66rem ui-monospace,monospace;letter-spacing:.13em;color:#68472f;
+}
+.hangar-ink [data-manga-page=weekly] .command-stage{--folio:"02";--name:"WEEKLY DEBRIEF"}
+.hangar-ink [data-manga-page=posts] .command-stage{--folio:"03";--name:"MY CONTENT"}
+.hangar-ink [data-manga-page=earn] .command-stage{--folio:"04";--name:"GROWTH & EARN"}
+.hangar-ink [data-manga-page=details] .command-stage{--folio:"05";--name:"STATS"}
+.hangar-ink [data-manga-page=competitor] .command-stage{--folio:"06";--name:"COMPETITORS"}
+.seed-command.manga-edition.hangar-panels.hangar-ink #briefNav{
+ background:#201c20;border:3px solid #0f0d11;box-shadow:4px 4px 0 #a4542e;
+}
+.hangar-ink .command-nav-label{transform:skewX(-4deg);background:#ff8032;color:#211513;border:0;margin:2px .14rem .35rem}
+.seed-command.manga-edition.hangar-panels.hangar-ink #briefNav button{background:#30282a;color:#fff1df;border-color:#75695f}
+.seed-command.manga-edition.hangar-panels.hangar-ink #briefNav button span{background:#fbd8bb;color:#2b1f18;border-color:#d1a27d}
+.seed-command.manga-edition.hangar-panels.hangar-ink #briefNav [aria-pressed=true]{background:#fff3df;color:#211913;border-color:#ff9450;box-shadow:inset 5px 0 0 #ed6a25}
+.seed-command.manga-edition.hangar-panels.hangar-ink #briefNav [aria-pressed=true] span{background:#a93d09;color:#fff6e6}
+.seed-command.manga-edition.hangar-panels.hangar-ink #briefNav button:hover:not([aria-pressed=true]){background:#4b3430;color:#fff4e8}
+.seed-command.manga-edition.hangar-panels.hangar-ink #source{background:#fff6e7;color:#332218;border:2px solid #251b17}
+.seed-command.manga-edition.hangar-panels.hangar-ink #source::before{background:#b54512}
+.seed-command.manga-edition.hangar-panels.hangar-ink #signInBtn{background:#ff9c61;border:2px solid #1b1513;color:#231711;box-shadow:3px 3px 0 #33211a}
+.hangar-ink .command-stage > section,.hangar-ink .command-stage > main{min-width:0}
+.hangar-ink .command-stage small,.hangar-ink .command-stage .bench-score-window{color:#513626}
+.hangar-ink .command-stage a{color:#823300}
+.hangar-ink .command-stage :focus-visible{outline:2px solid #ac3d08;outline-offset:3px}
+.seed-command.manga-edition.hangar-panels.hangar-ink .runner-hero{
+ margin:0 0 var(--ink-gutter);border:3px solid #151016;box-shadow:none;min-height:clamp(138px,19vw,239px);
+ background:radial-gradient(ellipse at 88% 43%,#f08144,#853b22 55%,#211215);
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink .runner-hero::after{
+ background:
+  linear-gradient(108deg,#fff0dc 0 39%,#1b1318 39% 39.9%,#ff9152 39.9% 41%,transparent 41%),
+  repeating-linear-gradient(145deg,transparent 0 7px,#290e173e 7px 8px,transparent 8px 15px)
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink .runner-hero::before{
+ color:#fff5e15e;letter-spacing:-.07em;
+ background:radial-gradient(circle,#35151f71 22%,transparent 28%) right top/5px 5px,
+ repeating-conic-gradient(from 31deg at 88% 46%,#170916bb 0 1.2deg,transparent 1.25deg 6deg)
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink .runner-hero img{inset:auto 2% -23% auto;width:59%;height:127%;filter:drop-shadow(3px 4px 0 #250e17b5) drop-shadow(0 0 12px #ffc69f61)}
+.seed-command.manga-edition.hangar-panels.hangar-ink .runner-hero>div{max-width:42%;width:max-content}
+.seed-command.manga-edition.hangar-panels.hangar-ink .runner-hero h1{font-size:clamp(1.8rem,5.1vw,4.45rem);text-shadow:2px 2px 0 #fffbf1}
+.seed-command.manga-edition.hangar-panels.hangar-ink .runner-hero .bench-kicker{background:#171216;border-left:4px solid #ff8032;box-shadow:3px 3px 0 #bd5531}
+
+/* Black linework and paper gutters. Shapes are not just missing corners: complete sides lean. */
+.seed-command.manga-edition.hangar-panels.hangar-ink :where(.bench-chart,.score-board,.bench-decision,#fieldRecon,.earn-board,
+.stats-read,.manga-stats-rail,.manga-stats-story,.inventory-card,.inventory-controls,
+.run-strip section,.formats section,.bench-owner-card,.competitor-leader,.competitor-manual,#fieldReconCompetitor,.stat-compare,.kpi-signal){
+ --outline:#20171a;--panel:#fff6e7;--panel-tint:#ffebd5;--edge:3px;
+ --silhouette:polygon(0 7px,100% 0,calc(100% - 8px) 100%,0 100%);
+ color:#201b18;margin-right:0;padding:clamp(12px,2.2vw,26px);position:relative;isolation:isolate;
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink :where(.bench-chart,.score-board,.bench-decision,#fieldRecon,.earn-board,
+.stats-read,.manga-stats-rail,.manga-stats-story,.inventory-card,.inventory-controls,
+.run-strip section,.formats section,.bench-owner-card,.competitor-leader,.competitor-manual,#fieldReconCompetitor,.stat-compare,.kpi-signal)::after{
+ inset:var(--edge);
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink :where(.bench-chart,.score-board,.bench-decision,#fieldRecon,.earn-board,
+.stats-read,.manga-stats-rail,.manga-stats-story,.inventory-card,.inventory-controls,
+.run-strip section,.formats section,.bench-owner-card,.competitor-leader,.competitor-manual,#fieldReconCompetitor,.stat-compare,.kpi-signal) :where(h2,h3,h4,small,p,span,dt,dd){
+ color:inherit;
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(.bench-chart,#fieldRecon,.manga-stats-story,.bench-owner-card,#statsCompetitor .h78-match,.inventory-card:first-child){
+ --panel:#211c21;--panel-tint:#392a2b;color:#fff3e4;
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink .bench-chart,
+.seed-command.manga-edition.hangar-panels.hangar-ink .manga-stats-story{
+ --silhouette:polygon(0 0,100% 10px,calc(100% - 12px) 100%,0 calc(100% - 7px));--edge:4px;
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(.bench-chart,.manga-stats-story,.bench-owner-card,#fieldRecon,.inventory-card:first-child) :is(a,.bench-coverage,.stats-dates,.inventory-date){color:#ffcb9f}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(.bench-chart,.manga-stats-story,.bench-owner-card,#fieldRecon,.inventory-card:first-child) :is(h2,h3,h4,small){color:#fff3e4}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(.bench-chart,.earn-board,.score-board,.bench-decision,#statsCompetitor,.stats-read,#fieldRecon,.inventory-controls) .bench-kicker{
+ display:table;background:#151116;color:#fff6e9;border-left:5px solid var(--ink-orange);padding:.28rem .47rem;max-width:100%;transform:skewX(-4deg)
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(.bench-chart,#fieldRecon,.bench-owner-card) .bench-kicker{background:#fce2c8;color:#331d17}
+.seed-command.manga-edition.hangar-panels.hangar-ink #briefPanel .bench-metrics button[aria-pressed=true]{background:#ff9a58!important;border-color:#ffdcbc!important;color:#231411!important}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(#briefPanel,#earn,#posts,#details) button:not([aria-pressed=true]){
+ background:#2b2024;color:#fff2e3;border-color:#815c4f
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(#briefPanel,#earn,#posts,#details) button:hover:not(:disabled){background:#ffb881;color:#2d1712;border-color:#994827}
+.seed-command.manga-edition.hangar-panels.hangar-ink #statsDiagnostic{background:transparent;border:0;padding:0;margin:0}
+.hangar-ink #statsDiagnostic>.bench-kicker{background:#211719;color:#ffe4cf;padding:.32rem .48rem;width:max-content}
+.seed-command.manga-edition.hangar-panels.hangar-ink #statsDiagnostic>h2{color:#251a17}
+.hangar-ink .bench-plot .plot-now{stroke:#ff8a4a}
+.hangar-ink .bench-plot .plot-prior{stroke:#fff0d7}
+
+/* Individual scene arrangements. Mobile keeps the same unbroken DOM reading order. */
+.hangar-ink :is(.manga-opening-spread,.manga-evidence-spread,.manga-stats-spread,.inventory-grid,.bench-peer-layout){gap:var(--ink-gutter)}
+.hangar-ink .manga-opening-spread .run-strip{gap:7px}
+.seed-command.manga-edition.hangar-panels.hangar-ink .run-strip section{
+ --silhouette:polygon(8px 0,100% 4px,100% calc(100% - 6px),0 100%);
+ padding:8px 9px 8px clamp(12px,2.5vw,24px);margin:0;
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink .run-strip section:nth-child(2){--silhouette:polygon(0 6px,100% 0,calc(100% - 9px) 100%,0 calc(100% - 2px));--panel-tint:#ffd6af}
+.seed-command.manga-edition.hangar-panels.hangar-ink .run-strip section:nth-child(3){--silhouette:polygon(7px 0,calc(100% - 4px) 6px,100% 100%,0 100%);--panel-tint:#ffe6c8}
+.seed-command.manga-edition.hangar-panels.hangar-ink .run-strip .ink-beat{
+ background:#a73b0c;color:#fff5e8;display:inline-grid;place-items:center;
+ margin:0 0 .25rem;width:1.55rem;height:1.3rem;transform:skewX(-6deg);
+ font:800 .65rem ui-monospace,monospace
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink .run-strip strong{font-size:clamp(1.26rem,4.1vw,2.65rem)}
+.seed-command.manga-edition.hangar-panels.hangar-ink .bench-decision{
+ --silhouette:polygon(14px 0,100% 8px,100% 100%,0 100%);--panel:#ffeccf;--panel-tint:#ffd5af;
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink .bench-decision li{
+ --panel:#fff6e7;--panel-tint:#fff6e7;background:transparent;border-color:transparent
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(.stats-readout-grid article,.kpi-signal,.earn-capture,.earn-quick,.earn-month,.earn-quick-card,.earn-actual-activity,.earn-actual-values>div,.inventory-card-body dl>div){
+ background:#f9e8d4;border-color:#998170;color:#271b16
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(.stats-readout-grid article,.kpi-signal,.earn-capture,.earn-quick,.earn-month,.earn-quick-card,.earn-actual-activity,.earn-actual-values>div,.inventory-card-body dl>div) :is(h2,h3,h4,dt,dd,p,b,strong,small,span,.earn-note,.earn-meter-head){color:#271b16}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(.stats-dates,.bench-freshness,.earn-note,.bench-coverage){color:inherit}
+.seed-command.manga-edition.hangar-panels.hangar-ink .earn-open-studio{background:#332220;color:#ffe3cd;border-color:#9f6651}
+.seed-command.manga-edition.hangar-panels.hangar-ink .inventory-card{margin:0;padding:6px 5px 13px;--silhouette:polygon(0 0,100% 5px,100% 100%,7px calc(100% - 6px))}
+.seed-command.manga-edition.hangar-panels.hangar-ink .inventory-card:first-child{--silhouette:polygon(0 0,100% 9px,calc(100% - 12px) 100%,0 calc(100% - 6px));padding-right:14px}
+.seed-command.manga-edition.hangar-panels.hangar-ink .inventory-grid .inventory-cover{margin:0;clip-path:polygon(0 0,100% 3px,100% calc(100% - 5px),0 100%);border-bottom:4px solid #171016}
+.hangar-ink .inventory-card-body :is(h3 a,.inventory-date){color:inherit}
+.seed-command.manga-edition.hangar-panels.hangar-ink .inventory-card-body .inventory-retention{
+ background:#fff3df;border:2px solid #533a2c;color:#36231a
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink .inventory-card-body .inventory-retention :is(h3,p){color:#36231a}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(#statsCompetitor #fieldReconCompetitor,#statsCompetitor .competitor-manual){color:#2b221d}
+.seed-command.manga-edition.hangar-panels.hangar-ink .bench-owner-metrics>div{background:#3e2e31;color:#fff3e2}
+.seed-command.manga-edition.hangar-panels.hangar-ink .bench-owner-art{clip-path:polygon(0 0,100% 6px,100% calc(100% - 7px),0 100%)}
+.seed-command.manga-edition.hangar-panels.hangar-ink .competitor-leader a{color:#8b330b}
+.hangar-ink .bench-peer-layout .bench-owner-card{padding:5px 8px 12px}
+.hangar-ink .bench-peer-layout .bench-peer-right>h3{color:#231b17}
+
+@media(min-width:850px){
+ .hangar-ink [data-manga-page=daily] .manga-opening-spread{
+  grid-template-columns:minmax(0,1.6fr) minmax(146px,.45fr);grid-template-areas:"cut reactions";
+ }
+ .hangar-ink [data-manga-page=daily] .manga-opening-spread >.run-strip{grid-area:reactions}
+ .seed-command.manga-edition.hangar-panels.hangar-ink [data-manga-page=daily] .manga-opening-spread >.bench-chart{
+  grid-area:cut;--silhouette:polygon(0 0,100% 7px,calc(100% - 25px) 100%,0 calc(100% - 4px));padding-right:clamp(26px,4.2vw,62px)
+ }
+ .hangar-ink [data-manga-page=weekly] .manga-evidence-spread{grid-template-columns:minmax(0,1.23fr) minmax(0,.77fr)}
+ .seed-command.manga-edition.hangar-panels.hangar-ink [data-manga-page=weekly] .score-board{
+  --silhouette:polygon(0 0,100% 13px,calc(100% - 13px) 100%,0 100%);padding-right:30px
+ }
+ .seed-command.manga-edition.hangar-panels.hangar-ink #posts .inventory-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:stretch}
+ .seed-command.manga-edition.hangar-panels.hangar-ink #posts .inventory-card:first-child{grid-column:1;grid-row:span 2}
+ .seed-command.manga-edition.hangar-panels.hangar-ink #posts .inventory-card:first-child .inventory-cover{aspect-ratio:5/4}
+ .hangar-ink #earnBench>.earn-board:first-child{--silhouette:polygon(0 0,100% 12px,100% calc(100% - 7px),0 100%)}
+ .seed-command.manga-edition.hangar-panels.hangar-ink .manga-stats-spread{grid-template-columns:minmax(0,1.26fr) minmax(0,1fr)}
+ .seed-command.manga-edition.hangar-panels.hangar-ink .manga-stats-rail{--silhouette:polygon(12px 0,100% 6px,100% 100%,0 calc(100% - 10px));padding-left:27px}
+}
+@media(max-width:680px){
+ .hangar-ink .command-stage{border-width:3px;padding:7px;box-shadow:4px 5px 0 #0b090c}
+ .seed-command.manga-edition.hangar-panels.hangar-ink .runner-hero{min-height:127px;padding:11px}
+ .seed-command.manga-edition.hangar-panels.hangar-ink .runner-hero>div{max-width:57%}
+ .seed-command.manga-edition.hangar-panels.hangar-ink .runner-hero h1{font-size:clamp(1.35rem,6.3vw,2.5rem)}
+ .seed-command.manga-edition.hangar-panels.hangar-ink .runner-hero::after{background:linear-gradient(108deg,#fff0dc 0 53%,#1b1318 53% 54.5%,#ff9152 54.5% 56%,transparent 56%)}
+ .seed-command.manga-edition.hangar-panels.hangar-ink .runner-hero img{width:55%;height:110%;inset:auto -1.5% -10% auto}
+ .seed-command.manga-edition.hangar-panels.hangar-ink .run-strip section{padding:9px 5px 8px 9px}
+ .seed-command.manga-edition.hangar-panels.hangar-ink .run-strip section span:not(.ink-beat){font-size:.63rem}
+ .seed-command.manga-edition.hangar-panels.hangar-ink .bench-chart{padding-right:21px}
+}
+
+/* Keep the small-print readable across the alternating light and ink panels. */
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(.stats-readout-grid article,.bench-decision li,.kpi-signal){
+ --panel:#fff4e3;--panel-tint:#f9e6d0;--outline:#684939;color:#211713!important;
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(.stats-readout-grid article,.bench-decision li,.kpi-signal) :is(h3,p,b,strong,span,small){color:#211713!important}
+.seed-command.manga-edition.hangar-panels.hangar-ink #statsComparePanel .stat-compare{color:#211713}
+.seed-command.manga-edition.hangar-panels.hangar-ink #statsComparePanel .stat-compare :is(h3,strong,span){color:#211713!important}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(.earn-capture,.earn-quick,.earn-month,.earn-quick-card,.earn-actual-activity,.earn-actual-values>div,.inventory-card-body dl>div,.inventory-card-body .inventory-retention){
+ --panel:#fff3df;--panel-tint:#f5dcc3;
+ background:#f4dec8!important;border:1px solid #704b34!important;color:#271a13!important;
+}
+.seed-command.manga-edition.hangar-panels.hangar-ink :is(.earn-capture,.earn-quick,.earn-month,.earn-quick-card,.earn-actual-activity,.earn-actual-values>div,.inventory-card-body dl>div,.inventory-card-body .inventory-retention) :is(h2,h3,h4,p,dt,dd,b,small,strong,span,.earn-note){color:#271a13!important}
+.seed-command.manga-edition.hangar-panels.hangar-ink .earn-board a{color:#813006!important}
+.seed-command.manga-edition.hangar-panels.hangar-ink .earn-board .earn-open-studio{background:#302024;color:#ffe4cf!important}
+.seed-command.manga-edition.hangar-panels.hangar-ink .inventory-format{background:#ffa768;color:#2b1512!important;border:1px solid #281915}
+.seed-command.manga-edition.hangar-panels.hangar-ink .inventory-date{color:#684a38!important}
+.seed-command.manga-edition.hangar-panels.hangar-ink .inventory-card:first-child .inventory-date{color:#ffd2b1!important}
+.hangar-ink .manga-stats-rail .stats-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr))}
+.hangar-ink .manga-stats-rail .stat-line{gap:.12rem .45rem}
+.hangar-ink .manga-stats-rail .stat-line strong{max-width:100%;overflow-wrap:anywhere}
