@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HANGAR 78 Analytics Tracker — G.05-briefing.5</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0a0a0a; color:#fff; font-family:Roboto,Arial,sans-serif; }
+  .header { position:sticky; top:0; z-index:10; background:rgba(10,10,10,.95); backdrop-filter:blur(6px); border-bottom:1px solid #262626; padding:12px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand .logo { background:#ff0000; border-radius:8px; width:32px; height:32px; display:flex; align-items:center; justify-content:center; font-weight:bold; overflow:hidden; flex-shrink:0; }
+  .brand .logo img { width:100%; height:100%; object-fit:cover; }
+  .brand .title-row { display:flex; align-items:center; gap:6px; }
+  .brand .title { font-weight:600; font-size:15px; line-height:1.2; }
+  .brand .sub { font-size:11px; color:#888; line-height:1.2; }
+  .version-badge { background:#1a1a1a; border:1px solid #333; border-radius:6px; padding:2px 6px; font-size:9px; color:#888; }
+  .info-btn { width:16px; height:16px; border-radius:50%; background:#262626; border:1px solid #444; color:#999; font-size:10px; display:flex; align-items:center; justify-content:center; cursor:help; position:relative; }
+  .info-btn:hover .info-tooltip { display:block; }
+  .info-tooltip { display:none; position:absolute; top:22px; left:0; background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:10px 12px; font-size:11px; color:#ccc; width:220px; z-index:20; line-height:1.5; box-shadow:0 4px 12px rgba(0,0,0,.5); }
+  .btn { background:#262626; border:none; color:#ccc; padding:6px 10px; border-radius:8px; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:.15s; }
+  .btn:hover { background:#333; color:#fff; }
+  .btn.danger:hover { color:#ff5252; }
+  .btn.primary { background:#ff0000; color:#fff; padding:8px 16px; font-weight:600; }
+  .btn.primary:hover { background:#d90000; }
+  .btn.google { background:#fff; color:#1f1f1f; font-weight:600; }
+  .btn.google:hover { background:#eee; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .container { max-width:1000px; margin:0 auto; padding:24px 20px; display:flex; flex-direction:column; gap:20px; }
+  .card { background:#141414; border:1px solid #262626; border-radius:14px; padding:16px; }
+  .status { font-size:12px; margin-top:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .status.err { color:#ff5252; } .status.ok { color:#4caf50; } .status.info { color:#3ea6ff; }
+  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; }
+  .kpi { background:#141414; border:1px solid #262626; border-radius:12px; padding:14px; }
+  .kpi.disabled-metric { opacity:.4; }
+  .kpi .lbl { font-size:11px; text-transform:uppercase; letter-spacing:.03em; color:#888; margin-bottom:6px; }
+  .kpi .val { font-size:22px; font-weight:600; }
+  .kpi .delta { font-size:11px; margin-top:6px; }
+  .delta.up { color:#4caf50; } .delta.down { color:#ff5252; } .delta.flat { color:#888; }
+  .sectiontitle { font-size:13px; font-weight:600; margin-bottom:10px; }
+  .subsectiontitle { font-size:12px; font-weight:600; color:#aaa; margin:16px 0 8px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th { text-align:left; color:#888; font-weight:400; padding:6px 8px; border-bottom:1px solid #262626; }
+  th.r, td.r { text-align:right; }
+  td { padding:6px 8px; border-bottom:1px solid #1f1f1f; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hist-row { display:flex; align-items:center; justify-content:space-between; background:#1a1a1a; border-radius:8px; padding:8px 12px; margin-bottom:6px; font-size:13px; }
+  .hist-row .meta { color:#888; font-size:11px; margin-left:8px; }
+  .hist-row button { background:none; border:none; color:#777; cursor:pointer; }
+  .hist-row button:hover { color:#ff5252; }
+  .empty { text-align:center; padding:60px 20px; color:#666; }
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:50; padding:16px;}
+  .modal-bg.show { display:flex; }
+  .modal { background:#141414; border:1px solid #333; border-radius:14px; padding:20px; max-width:360px; width:100%; }
+  .modal .actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+  svg text { fill:#888; font-size:10px; }
+  .legend { display:flex; gap:16px; font-size:11px; color:#999; margin-top:8px; flex-wrap:wrap; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .not-available { font-size:11px; color:#666; background:#181818; border:1px dashed #333; border-radius:8px; padding:10px 12px; line-height:1.5; }
+
+  .signin-card { text-align:center; padding:60px 20px; }
+  .signin-card h2 { font-size:18px; margin-bottom:8px; }
+  .signin-card p { color:#999; font-size:13px; max-width:420px; margin:0 auto 20px; line-height:1.6; }
+
+  .fetch-panel { background:linear-gradient(145deg,#141414,#0d1a0d); border:1px solid #1a3a1a; border-radius:14px; padding:16px; }
+  .fetch-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin-top:10px; }
+  .fetch-opt { background:#1a1a1a; border:1px solid #333; border-radius:10px; padding:12px; cursor:pointer; text-align:center; transition:.15s; }
+  .fetch-opt:hover { border-color:#555; }
+  .fetch-opt.active { border-color:#22c55e; background:rgba(34,197,94,.08); }
+  .fetch-opt .fo-title { font-size:12px; font-weight:600; }
+  .fetch-opt .fo-sub { font-size:10px; color:#888; margin-top:2px; }
+  .custom-range-row { display:flex; gap:8px; margin-top:10px; align-items:center; flex-wrap:wrap; }
+  .custom-range-row input[type=date] { background:#1a1a1a; border:1px solid #333; border-radius:6px; padding:6px 8px; color:#fff; font-size:12px; }
+  .fetch-cta-row { display:flex; align-items:center; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .fetch-cta-row input[type=text] { flex:1; min-width:140px; background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:8px 12px; color:#fff; font-size:13px; }
+  .spinner { width:14px; height:14px; border:2px solid #444; border-top-color:#22c55e; border-radius:50%; animation:spin .7s linear infinite; display:inline-block; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  .mix-bar { display:flex; height:22px; border-radius:6px; overflow:hidden; margin-top:8px; }
+  .mix-bar .seg-new { background:#3ea6ff; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:600; }
+  .mix-bar .seg-ret { background:#2ba640; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:600; }
+
+  .split-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .split-col { background:#1a1a1a; border-radius:10px; padding:12px; border-top:3px solid #444; }
+  .split-col.total { border-top-color:#888; }
+  .split-col.live { border-top-color:#ff0000; }
+  .split-col.shorts { border-top-color:#3ea6ff; }
+  .split-col .sctitle { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; margin-bottom:8px; display:flex; align-items:center; gap:5px; }
+  .split-row { display:flex; justify-content:space-between; font-size:12px; padding:3px 0; color:#ccc; }
+  .split-row span:first-child { color:#888; }
+  @media (max-width:640px) { .split-grid { grid-template-columns:1fr; } }
+
+  .health-hero { display:flex; align-items:center; gap:16px; background:#141414; border:1px solid #262626; border-radius:14px; padding:16px 20px; margin-bottom:16px; }
+  .health-grade-badge { width:56px; height:56px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800; flex-shrink:0; }
+  .health-title { font-size:15px; font-weight:600; }
+  .health-sub { font-size:12px; color:#999; margin-top:2px; }
+  .grade-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+  .grade-card { background:#141414; border:1px solid #262626; border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:2px; border-top:3px solid #333; }
+  .grade-card-empty { opacity:.55; }
+  .gc-header { display:flex; align-items:center; gap:6px; font-size:11px; color:#999; text-transform:uppercase; letter-spacing:.03em; margin-bottom:2px; }
+  .gc-grade { font-size:32px; font-weight:800; line-height:1; }
+  .gc-glabel { font-size:12px; font-weight:600; margin-top:-2px; }
+  .gc-desc { font-size:11px; color:#888; margin-top:2px; line-height:1.4; }
+  .gc-value { font-size:14px; font-weight:600; margin-top:6px; }
+  .gc-delta { font-size:11px; font-weight:500; margin-left:4px; }
+  .gc-delta.up { color:#4caf50; } .gc-delta.down { color:#ff5252; } .gc-delta.flat { color:#888; }
+  .gc-spark { margin-top:8px; }
+  .grade-A { color:#22c55e; } .grade-B { color:#14b8a6; } .grade-C { color:#eab308; } .grade-D { color:#f97316; } .grade-F { color:#ef4444; }
+  .grade-card.border-A { border-top-color:#22c55e; } .grade-card.border-B { border-top-color:#14b8a6; }
+  .grade-card.border-C { border-top-color:#eab308; } .grade-card.border-D { border-top-color:#f97316; } .grade-card.border-F { border-top-color:#ef4444; }
+  .health-grade-badge.grade-A { background:rgba(34,197,94,.15); color:#22c55e; }
+  .health-grade-badge.grade-B { background:rgba(20,184,166,.15); color:#14b8a6; }
+  .health-grade-badge.grade-C { background:rgba(234,179,8,.15); color:#eab308; }
+  .health-grade-badge.grade-D { background:rgba(249,115,22,.15); color:#f97316; }
+  .health-grade-badge.grade-F { background:rgba(239,68,68,.15); color:#ef4444; }
+  .grade-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:11px; color:#888; margin-top:10px; }
+  .grade-legend b { font-weight:700; }
+
+  .lifetime-card { background:linear-gradient(145deg,#141414,#1a1410); border:1px solid #332a1a; border-radius:14px; padding:16px; }
+  .lt-note { font-size:12px; color:#c9a227; background:rgba(201,162,39,.08); border:1px solid rgba(201,162,39,.25); border-radius:8px; padding:10px 12px; margin-bottom:10px; line-height:1.5; }
+  .lt-compare { margin-top:14px; padding:12px; background:#1a1a1a; border-radius:10px; font-size:13px; }
+  .lt-empty { text-align:center; padding:30px 10px; color:#777; font-size:13px; }
+  .lt-badge { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:600; margin-top:6px; }
+  .lt-badge.up { background:rgba(34,197,94,.15); color:#22c55e; }
+  .lt-badge.down { background:rgba(239,68,68,.15); color:#ef4444; }
+  .lt-badge.flat { background:rgba(148,163,184,.15); color:#94a3b8; }
+
+  .milestone-card { background:linear-gradient(145deg,#141414,#1a1030); border:1px solid #2e1f4d; border-radius:14px; padding:16px; }
+  .milestone-row { margin-top:14px; }
+  .milestone-head { display:flex; justify-content:space-between; align-items:baseline; font-size:13px; margin-bottom:6px; flex-wrap:wrap; gap:6px; }
+  .milestone-head b { font-size:15px; }
+  .milestone-sub { font-size:11px; color:#999; margin-top:5px; }
+  .target-toggle { display:inline-flex; gap:4px; background:#1a1a1a; border-radius:8px; padding:3px; margin-left:8px; }
+  .target-toggle button { background:none; border:none; color:#888; font-size:10px; padding:3px 8px; border-radius:6px; cursor:pointer; }
+  .target-toggle button.active { background:#3ea6ff; color:#fff; }
+  .milestone-empty { color:#888; font-size:12px; margin-top:8px; }
+  .hbar-wrap { margin-top:4px; }
+  .hbar-labels { display:flex; justify-content:space-between; font-size:10px; color:#777; margin-top:2px; }
+
+  .quarter-switcher { display:flex; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .quarter-switcher select { background:#1a1a1a; border:1px solid #333; border-radius:6px; padding:5px 8px; color:#fff; font-size:12px; }
+  .quarter-switcher .qnav { background:#262626; border:none; color:#ccc; border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12px; }
+  .quarter-switcher .qnav:hover { background:#333; }
+  .milestone-plan-grid { display:flex; flex-direction:column; gap:18px; margin-top:14px; }
+  .mm-month-block .mm-month-title { font-size:13px; font-weight:700; color:#fff; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #262626; }
+  .mm-stat-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .mm-stat { background:#141414; border:1px solid #262626; border-radius:12px; padding:14px; }
+  .mm-stat .lbl { font-size:11px; text-transform:uppercase; letter-spacing:.03em; color:#888; margin-bottom:6px; display:flex; align-items:center; gap:5px; }
+  .mm-stat .mm-input-val { background:transparent; border:none; color:#fff; font-size:22px; font-weight:600; width:100%; padding:0; font-family:inherit; }
+  .mm-stat .mm-input-val:focus { outline:none; border-bottom:1px dashed #555; }
+  .mm-stat .mm-delta-line { font-size:11px; margin-top:8px; display:flex; align-items:center; gap:5px; }
+  .mm-track { background:#1f1f1f; border-radius:5px; height:6px; overflow:hidden; margin-top:8px; }
+  .mm-fill { height:100%; border-radius:5px; }
+  .mm-fill.subs { background:linear-gradient(90deg,#a855f7,#ec4899); }
+  .mm-fill.hours { background:linear-gradient(90deg,#3ea6ff,#22c55e); }
+  @media (max-width:520px) { .mm-stat-row { grid-template-columns:1fr; } }
+
+  .engaged-card { background:linear-gradient(145deg,#141414,#0d1a2b); border:1px solid #1a3a5c; border-radius:14px; padding:18px; }
+  .engaged-head { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  .engaged-head .eicon { width:34px; height:34px; border-radius:9px; background:rgba(62,166,255,.15); display:flex; align-items:center; justify-content:center; font-size:17px; }
+  .engaged-head .etitle { font-size:14px; font-weight:700; color:#fff; }
+  .engaged-head .esub { font-size:11px; color:#8ab4d8; }
+  .engaged-explainer { font-size:12px; color:#aac4de; background:rgba(62,166,255,.07); border:1px solid rgba(62,166,255,.2); border-radius:10px; padding:10px 12px; margin:10px 0 14px; line-height:1.5; }
+  .engaged-ratio-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:700; margin-top:4px; }
+
+  .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; }
+  .summary-col { background:#141414; border:1px solid #262626; border-radius:14px; padding:14px; border-top:3px solid #444; }
+  .summary-col.positives { border-top-color:#22c55e; }
+  .summary-col.sustain { border-top-color:#eab308; }
+  .summary-col.improve { border-top-color:#ef4444; }
+  .summary-col h4 { margin:0 0 10px; font-size:13px; }
+  .summary-item { display:flex; gap:8px; padding:8px 0; border-bottom:1px solid #1f1f1f; font-size:12px; }
+  .summary-item:last-child { border-bottom:none; }
+  .summary-rank { font-weight:800; font-size:14px; width:18px; flex-shrink:0; }
+  .summary-body b { display:block; font-size:12.5px; }
+  .summary-body .tip { color:#999; font-size:11px; margin-top:2px; line-height:1.4; }
+  .summary-empty { color:#777; font-size:12px; padding:8px 0; }
+
+  .compare-card { background:linear-gradient(145deg,#141414,#2b0d1a); border:1px solid #4d1f30; border-radius:14px; padding:16px; }
+  .compare-search-row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .compare-search-row input[type=text] { flex:1; min-width:180px; background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:9px 12px; color:#fff; font-size:13px; }
+  .compare-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; }
+  @media (max-width:700px) { .compare-grid { grid-template-columns:1fr !important; } .split-grid { grid-template-columns:1fr !important; } .mm-stat-row { grid-template-columns:1fr !important; } }
+  .container { overflow-x:hidden; }
+  .compare-col { background:#1a1a1a; border-radius:12px; padding:14px; border-top:3px solid #444; }
+  .compare-col.mine { border-top-color:#ff0000; }
+  .compare-col.theirs { border-top-color:#ec4899; }
+  .compare-channel-head { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .compare-channel-head img { width:40px; height:40px; border-radius:50%; object-fit:cover; }
+  .compare-channel-head .cname { font-weight:700; font-size:14px; }
+  .compare-channel-head .chandle { font-size:11px; color:#888; }
+  .compare-stat-row { display:flex; justify-content:space-between; font-size:12.5px; padding:6px 0; border-bottom:1px solid #222; }
+  .compare-stat-row:last-child { border-bottom:none; }
+  .compare-stat-row .lbl { color:#999; }
+  .compare-stat-row .val { font-weight:600; }
+  .compare-winner-badge { font-size:10px; background:rgba(34,197,94,.15); color:#22c55e; padding:1px 6px; border-radius:6px; margin-left:6px; }
+  .compare-grade-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #222; font-size:12.5px; }
+  .compare-grade-row:last-child { border-bottom:none; }
+  .compare-mini-grade { font-weight:800; font-size:16px; width:26px; text-align:center; }
+</style>
+<link rel="stylesheet" href="briefing.css">
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="logo" id="logoContainer">78</div>
+    <div>
+      <div class="title-row">
+        <span class="title" id="channelNameLabel">HANGAR 78</span>
+        <span class="version-badge" id="versionBadge">G.05-briefing.5</span>
+        <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Version G.04 · Live API<br>Development briefing</div></div>
+      </div>
+      <div class="sub" id="pullCount">Channel briefing</div>
+    </div>
+  </div>
+  <div id="headerActions" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+</div>
+
+<div class="container" id="mainContainer">
+  <nav id="briefNav" aria-label="Briefing views">
+    <button data-view="daily" onclick="changeView('daily')">Daily Pulse</button>
+    <button data-view="weekly" onclick="changeView('weekly')">Weekly Debrief</button>
+    <button data-view="posts" onclick="changeView('posts')">Posts</button>
+    <button data-view="earn" onclick="changeView('earn')">Earn</button>
+    <button data-view="details" onclick="changeView('details')">Stats · snapshots &amp; traffic</button>
+  </nav>
+  <div id="source"></div><main id="briefPanel"></main>
+  <section id="posts" hidden>
+    <h1>Community Posts</h1><p>Optional: track selected polls or announcements to compare their first-day response. The public YouTube Data API does not provide these Studio post impressions or poll votes. Enter counts measured for the first 24 hours only. Leave unavailable counts blank.</p>
+    <label>Compare through <input type="date" id="postsEnd" required></label>
+    <div id="postsSummary"></div>
+    <form id="postsForm"><h2>Record a post</h2>
+      <label>Publication date <input type="date" name="date" required></label>
+      <label>Post name <input name="name" maxlength="160" required></label>
+      <label>Post type <select name="kind"><option>Text</option><option>Image</option><option>Poll</option><option>Quiz</option><option>Video</option><option>Other</option></select></label>
+      <label>Impressions <input type="number" min="0" name="impressions"></label>
+      <label>Reactions <input type="number" min="0" name="reactions"></label>
+      <label>Poll votes <input type="number" min="0" name="votes" disabled></label>
+      <label><span><input type="checkbox" name="firstDay" required> Counts cover the first 24 hours after publication.</span></label>
+      <button>Save post</button><small>Saving the same date, name and type updates its counts.</small>
+    </form><details><summary>Import selected posts from CSV</summary><p>Use this app’s template. Enter first-24-hour counts only; leave unknown counts blank. Matching date, name and type updates the existing entry.</p><a download href="./posts-template.csv">Download example CSV</a><label>Import CSV <input id="postCsv" type="file" accept=".csv,text/csv"></label></details><p id="postsStatus" role="status"></p><h2>Recorded posts</h2><div id="postsHistory"></div>
+  </section>
+  <section id="earn" hidden><form id="earnForm" hidden><h2>Record Studio Earn totals</h2>
+  <label>As of <input type="date" name="date" required></label>
+  <label>Qualified watch hours <input type="number" name="hours" min="0" step="any" required></label>
+  <label>Qualified Shorts views <input type="number" name="shorts" min="0" required></label>
+  <label>Subscribers <input type="number" name="subs" min="0" required></label>
+  <button>Save dated entry</button></form><p id="earnHistory"></p></section>
+  <div class="card signin-card" id="signinCard">
+    <button class="btn google" id="signInBtn" onclick="prepareGoogle()">Connect read-only channel</button>
+    <div id="signinStatus" class="status" style="justify-content:center;"></div>
+  </div>
+
+  <div id="details" hidden><p id="detailHint">Connect your channel to use date filters, traffic details, snapshots and backups.</p><div id="appContent" style="display:none; flex-direction:column; gap:20px;">
+    <div class="card lifetime-card">
+      <div class="sectiontitle" style="display:flex;align-items:center;gap:6px;justify-content:space-between;">
+        <span>🏆 Lifetime / All-Time Baseline</span>
+        <button class="btn" onclick="refreshLifetime()" id="refreshLifetimeBtn">🔄 Refresh from API</button>
+      </div>
+      <div class="lt-note">Pulled live from your channel's actual creation date through today — real daily data, no yearly-bucket collapsing like CSV exports had.</div>
+      <div id="lifetimeArea"></div>
+      <div id="lifetimeExtras"></div>
+    </div>
+
+    <div class="card fetch-panel">
+      <div class="sectiontitle">⬆ Pull a New Snapshot</div>
+      <div class="fetch-options">
+        <button class="fetch-opt active" data-mode="28d" onclick="selectFetchMode('28d')">
+          <span class="fo-title">Last 28 Days</span><span class="fo-sub">Quick pull</span>
+        </button>
+        <button class="fetch-opt" data-mode="custom" onclick="selectFetchMode('custom')">
+          <span class="fo-title">Custom Range</span><span class="fo-sub">Pick dates</span>
+        </button>
+        <button class="fetch-opt" data-mode="365d" onclick="selectFetchMode('365d')">
+          <span class="fo-title">Trailing 365 Days</span><span class="fo-sub">Monetization window</span>
+        </button>
+        <button class="fetch-opt" data-mode="lifetime" onclick="selectFetchMode('lifetime')">
+          <span class="fo-title">Full Lifetime</span><span class="fo-sub">Channel start → today</span>
+        </button>
+      </div>
+      <div class="custom-range-row" id="customRangeRow" style="display:none;">
+        <input type="date" id="customStartDate">
+        <span style="color:#888; font-size:12px;">to</span>
+        <input type="date" id="customEndDate">
+      </div>
+      <div class="fetch-cta-row">
+        <input type="text" id="pullLabelInput" placeholder="Label this pull (auto-filled)">
+        <label style="font-size:11px; color:#999; display:flex; flex-direction:column; gap:4px;">Total subs override (optional)
+          <input type="number" id="subsOverrideInput" placeholder="auto-fetched" style="width:120px; background:#1a1a1a; border:1px solid #333; border-radius:6px; padding:6px 8px; color:#fff; font-size:12px;">
+        </label>
+        <button class="btn primary" onclick="fetchAndSavePull()" id="fetchBtn">Fetch &amp; Save Snapshot</button>
+      </div>
+      <div id="fetchStatus" class="status"></div>
+    </div>
+
+    <div class="card compare-card">
+      <div class="sectiontitle">⚔️ Compare vs. Another Channel</div>
+      <div style="font-size:11px; color:#c98aa8; margin-bottom:4px;">Look up any public channel by @handle for a side-by-side comparison. Only public data is available for other channels — no private analytics, CTR, or retention.</div>
+      <div class="compare-search-row">
+        <input type="text" id="competitorHandleInput" placeholder="@theirusername">
+        <button class="btn primary" onclick="runCompetitorComparison()" id="compareBtn">Compare</button>
+        <button class="btn" onclick="resetCompetitorComparison()" id="compareResetBtn" style="display:none;">↺ Reset</button>
+      </div>
+      <div id="compareStatus" class="status"></div>
+      <div id="compareResults"></div>
+    </div>
+
+    <div id="dashboardArea"></div>
+  </div>
+</div>
+
+</div><div class="modal-bg" id="clearModal">
+  <div class="modal">
+    <div style="font-weight:600; margin-bottom:8px;">Clear all tracked data?</div>
+    <div style="font-size:13px; color:#999;">This removes every saved snapshot from this browser. Consider clicking Backup first. This can't be undone.</div>
+    <div class="actions">
+      <button class="btn" onclick="closeClearModal()">Cancel</button>
+      <button class="btn primary" style="background:#ff0000;" onclick="clearAll()">Clear all</button>
+    </div>
+  </div>
+</div>
+
+<script src="./g05-analytics.js"></script>
+<script>
+// ================= VERSION =================
+const APP_VERSION = "G.05-briefing.5";
+
+// ================= CONFIG =================
+const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
+const SCOPES = "https://www.googleapis.com/auth/yt-analytics.readonly https://www.googleapis.com/auth/youtube.readonly";
+const DISCOVERY_DOCS = [
+  "https://www.googleapis.com/discovery/v1/apis/youtube/v3/rest",
+  "https://youtubeanalytics.googleapis.com/$discovery/rest?version=v2"
+];
+
+const STORAGE_KEY = "hangar78-g05-dev-pulls-v1";
+const LIFETIME_KEY = "hangar78-g05-dev-lifetime-v1";
+const RECENT28_KEY = "hangar78-g05-dev-recent28-v1";
+const QUARTER_PLANS_KEY = "hangar78-g05-dev-quarterplans-v1";
+const BUNDLE_KEY = "hangar78-g05-dev-kpi-bundle-v1";
+const DERIVED_METRICS_APPROVED = false;
+
+let state = {
+  pulls: [],
+  lifetime: null,
+  recent28: null,
+  quarterPlans: {},
+  selectedQuarter: null,
+  fetchMode: '28d',
+  monetizationTargetHours: 4000,
+  channelInfo: null,
+  isSignedIn: false,
+  gapiLoaded: false,
+  gisLoaded: false,
+  tokenClient: null,
+  accessToken: null,
+  sessionEpoch:0,
+  busy:false,
+};
+
+// ================= STORAGE =================
+function scopedKey(base) { return H78G05.key(base,state.channelInfo?.id); }
+function sessionActive(epoch,id) { return state.isSignedIn&&state.sessionEpoch===epoch&&(!id||state.channelInfo?.id===id); }
+function requireSession(epoch,id){if(!sessionActive(epoch,id))throw Error('Channel session changed; discard response');}
+function loadLocalData(){
+  try{const raw=localStorage.getItem(scopedKey(BUNDLE_KEY));if(raw)Object.assign(state,H78G05.sanitizeBackup(JSON.parse(raw),state.channelInfo.id));}
+  catch(e){setFetchStatus('err','Invalid development records; refresh or restore a valid backup.');}
+}
+function saveBundle(next=state){const b=H78G05.backup({...next,channelInfo:state.channelInfo});localStorage.setItem(scopedKey(BUNDLE_KEY),JSON.stringify(b));}
+function savePulls(){saveBundle();}
+function saveLifetime(){saveBundle();}
+function saveRecent28(){saveBundle();}
+function saveQuarterPlans(){try{saveBundle();}catch(e){setFetchStatus('err','Could not save development plan.');}}
+function deleteDevelopmentData(){
+ if(!state.channelInfo||!confirm('Delete this Posts build’s local records for the active channel?'))return;
+ localStorage.removeItem(scopedKey(BUNDLE_KEY));
+ handleSignOut(false);
+}
+
+// ================= INIT =================
+window.onload = function() {
+  document.title = `HANGAR 78 Analytics Tracker — ${APP_VERSION}`;
+  render();
+};
+
+function bounded(promise, ms=15000){
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Request timed out")),ms);})]).finally(()=>clearTimeout(timer));
+}
+async function prepareGoogle(){
+  const btn=document.getElementById("signInBtn");
+  btn.disabled=true;btn.textContent="Connecting…";
+  try{
+    await Promise.all([["https://accounts.google.com/gsi/client",()=>window.google?.accounts?.oauth2],["https://apis.google.com/js/api.js",()=>window.gapi]].map(async ([src,ready])=>{
+      if(ready())return;
+      const script=document.createElement("script");
+      try{await bounded(new Promise((ok,fail)=>{script.onload=ok;script.onerror=fail;script.src=src;document.head.append(script);}),8000);}finally{script.remove();}
+      if(!ready())throw Error();
+    }));
+    initGis();
+    await bounded(new Promise(ok=>gapi.load("client",ok)),8000);
+    await bounded(gapi.client.init({}).then(()=>Promise.all(DISCOVERY_DOCS.map(d=>gapi.client.load(d)))));
+    state.gapiLoaded=true;updateSignInButton();btn.onclick=handleSignIn;setSigninStatus(null,"");
+  }catch{btn.textContent="Retry Google connection";setSigninStatus("err","Google sign-in could not load. Check browser or network restrictions, then retry.");}
+  finally{btn.disabled=false;}
+}
+
+let worldMapPathsCache = null;
+async function loadWorldMapPaths() {
+  try {
+    const w = 900, h = 420;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout so a slow/mobile connection can't hang initial render
+    const topo = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json', { signal: controller.signal }).then(r => r.json());
+    clearTimeout(timeoutId);
+    const geo = topojson.feature(topo, topo.objects.countries);
+    const projection = d3.geoEquirectangular().fitSize([w-20, h-20], geo).translate([w/2, h/2]);
+    const pathGen = d3.geoPath(projection);
+    const countryPaths = geo.features.map(f => `<path d="${pathGen(f)}" fill="#16223a" stroke="#28405e" stroke-width="0.6"/>`).join('');
+    worldMapPathsCache = { countryPaths, project: (lat, lon) => projection([lon, lat]), w, h };
+  } catch (e) {
+    console.error('World map load failed or timed out, falling back to grid:', e);
+    worldMapPathsCache = null;
+  } finally {
+    render();
+  }
+}
+
+function initGis() {
+      state.tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID, scope: SCOPES,
+        error_callback:()=>{state.signInPending=false;setSigninStatus("err","Sign-in closed or blocked. Try again.");},
+        callback: (resp) => {
+          if (resp.error) { state.signInPending=false;setSigninStatus('err','Sign-in failed: '+resp.error);return; }
+          if(!state.signInPending)return;
+          state.signInPending=false;
+          if(!resp.access_token){setSigninStatus('err','No access token received');return;}
+          state.sessionEpoch++;
+          state.accessToken = resp.access_token;
+          state.isSignedIn = true;
+          gapi.client.setToken({ access_token: resp.access_token });
+          onSignedIn(state.sessionEpoch);
+        },
+      });
+      state.gisLoaded = true;
+      updateSignInButton();
+}
+
+function updateSignInButton() {
+  const btn = document.getElementById('signInBtn');
+  if (state.gisLoaded && state.gapiLoaded) { btn.disabled = false; btn.textContent = 'Sign in with Google'; }
+}
+function handleSignIn() {
+  if (!state.tokenClient) { setSigninStatus('err','Google Sign-In is still loading — try again in a moment.'); return; }
+  if(state.signInPending||state.isSignedIn)return;
+  state.signInPending=true;
+  try{state.tokenClient.requestAccessToken({prompt:'consent'});}catch(e){state.signInPending=false;setSigninStatus('err','Sign-in could not start');}
+}
+function handleSignOut(revoke=false) {
+  state.sessionEpoch++;state.signInPending=false;state.busy=false;
+  if(revoke&&state.accessToken)google.accounts.oauth2.revoke(state.accessToken,()=>{});
+  state.accessToken = null; state.isSignedIn = false; state.channelInfo = null;
+  gapi.client.setToken(null);
+  if(typeof resetBrief==="function")resetBrief();
+  state.pulls=[]; state.lifetime=null; state.recent28=null; state.quarterPlans={};state.competitorResult=null;state.selectedQuarter=null;
+  for(const id of ['dashboardArea','lifetimeArea','lifetimeExtras','compareResults','fetchStatus','compareStatus']){const el=document.getElementById(id);if(el){el.innerHTML='';el.textContent='';}}
+  document.getElementById('signinCard').style.display = 'block';
+  document.getElementById('appContent').style.display = 'none';
+  render();
+}
+async function onSignedIn(epoch) {
+  setSigninStatus('info', 'Signed in — fetching channel info…');
+  try {
+    const info=await getChannelInfo();
+    requireSession(epoch);
+    if (!H78G05.channelOK(info.id)) throw Error('Invalid channel identity');
+    state.channelInfo = info;
+    loadLocalData();
+    resetPostForm();
+    document.getElementById('signinCard').style.display = 'none';
+    document.getElementById('appContent').style.display = 'flex';
+    setSigninStatus(null, '');
+    render();
+    changeView("daily");loadBrief();
+  } catch(e) {if(sessionActive(epoch)){handleSignOut(false);setSigninStatus('err','Could not verify channel identity; sign in again.');}}
+}
+function setSigninStatus(type, msg) {
+  const el = document.getElementById('signinStatus');
+  if (!msg) { el.innerHTML = ''; return; }
+  el.innerHTML = `<span class="${type==='err'?'err':type==='info'?'info':'ok'}">${type==='info'?'<span class="spinner"></span> ':''}${H78G05.escapeHTML(msg)}</span>`;
+}
+
+// ================= API WRAPPERS =================
+async function apiCallWithRetry(fn,retriesLeft=3,epoch=state.sessionEpoch){
+ requireSession(epoch);
+ try{const result=await bounded(fn());requireSession(epoch);return result;}
+ catch(e){
+  if(!sessionActive(epoch))throw Error('Channel session changed; discard response');
+  if(e?.status===401||e?.result?.error?.code===401){handleSignOut(false);setSigninStatus('err','Session expired. Sign in again.');throw Error('Session expired');}
+  if([500,503].includes(e?.status)&&retriesLeft>0){await new Promise(r=>setTimeout(r,(4-retriesLeft)*700+500));requireSession(epoch);return apiCallWithRetry(fn,retriesLeft-1,epoch);}
+  throw e;
+ }
+}
+
+async function getChannelInfo() {
+  return apiCallWithRetry(async () => {
+    const res = await gapi.client.youtube.channels.list({ part: 'snippet,statistics,contentDetails', mine: true });
+    if(res.result.items?.length!==1)throw Error('Expected exactly one authenticated channel');
+    const ch = res.result.items[0];
+    return {
+      id: ch.id, title: ch.snippet.title, thumbnail: ch.snippet.thumbnails?.default?.url,
+      publishedAt: ch.snippet.publishedAt,
+      subscriberCount: ch.statistics.hiddenSubscriberCount ? null : parseInt(ch.statistics.subscriberCount, 10),
+      viewCount: parseInt(ch.statistics.viewCount, 10), videoCount: parseInt(ch.statistics.videoCount, 10),
+      uploadsPlaylistId: ch.contentDetails?.relatedPlaylists?.uploads,
+    };
+  });
+}
+
+async function queryAnalytics(params) {
+  return apiCallWithRetry(async () => {
+    const id=state.channelInfo?.id;
+    if(!H78G05.channelOK(id))throw Error('Channel identity unavailable');
+    const res=await gapi.client.youtubeAnalytics.reports.query({...params,ids:'channel=='+id});
+    return res.result;
+  });
+}
+
+function rowsToObjects(report) {
+  if (!report || !report.rows) return [];
+  const headers = report.columnHeaders.map(h => h.name);
+  return report.rows.map(row => { const o = {}; headers.forEach((h,i) => o[h] = row[i]); return o; });
+}
+
+const TRAFFIC_SOURCE_LABELS = {
+  ADVERTISING: 'Advertising', ANNOTATION: 'Cards and annotations', CAMPAIGN_CARD: 'Campaign card',
+  END_SCREEN: 'End screens', EXT_URL: 'External', HASHTAGS: 'Hashtag pages', LIVE_REDIRECT: 'Live redirect',
+  NOTIFICATION: 'Notifications', PLAYLIST: 'Playlists', PROMOTED: 'Promoted content', RELATED_VIDEO: 'Suggested videos',
+  SUBSCRIBER: 'Subscriber feed', SOUND_PAGE: 'Sound pages', YT_CHANNEL: 'Channel pages', YT_OTHER_PAGE: 'Other YouTube features',
+  YT_SEARCH: 'YouTube search', NO_LINK_OTHER: 'Direct or unknown', SHORTS: 'Shorts feed', YT_PLAYLIST_PAGE: 'Playlist page',
+};
+function trafficLabel(code) { return TRAFFIC_SOURCE_LABELS[code] || code; }
+
+const SOURCE_COLORS = {
+  'Suggested videos': '#a855f7', 'Browse features': '#f97316', 'YouTube search': '#14b8a6',
+  'External': '#ec4899', 'Direct or unknown': '#94a3b8', 'Shorts feed': '#3ea6ff',
+  'Notifications': '#eab308', 'Playlists': '#22c55e', 'Channel pages': '#ef4444',
+  'Other YouTube features': '#78716c', 'Advertising': '#60a5fa', 'Sound pages': '#8b5cf6',
+  'End screens': '#06b6d4', 'Cards and annotations': '#84cc16', 'Playlist page': '#22c55e',
+  'Hashtag pages': '#d946ef', 'Campaign card': '#fb923c', 'Promoted content': '#38bdf8',
+  'Live redirect': '#f43f5e', 'Subscriber feed': '#4ade80',
+};
+function sourceColor(name) { return SOURCE_COLORS[name] || '#666'; }
+
+async function fetchTrafficSources(start, end) {
+  const rep = await queryAnalytics({
+    ids: 'channel==MINE', startDate: start, endDate: end,
+    metrics: 'views,estimatedMinutesWatched', dimensions: 'insightTrafficSourceType',
+  });
+  const rows = rowsToObjects(rep);
+  const totalViews = rows.reduce((a,r) => a + (r.views||0), 0);
+  return rows.map(r => ({
+    name: trafficLabel(r.insightTrafficSourceType), views: r.views, watchTimeHours: r.estimatedMinutesWatched==null?null:r.estimatedMinutesWatched/60,
+    pctViews: totalViews ? (r.views/totalViews)*100 : 0,
+  })).sort((a,b) => b.views - a.views);
+}
+
+const COUNTRY_INFO = {
+  US:{name:'United States',flag:'🇺🇸',lat:39.8,lon:-98.6}, GB:{name:'United Kingdom',flag:'🇬🇧',lat:55.3,lon:-3.4},
+  CA:{name:'Canada',flag:'🇨🇦',lat:56.1,lon:-106.3}, AU:{name:'Australia',flag:'🇦🇺',lat:-25.3,lon:133.8},
+  DE:{name:'Germany',flag:'🇩🇪',lat:51.2,lon:10.4}, FR:{name:'France',flag:'🇫🇷',lat:46.6,lon:2.2},
+  IN:{name:'India',flag:'🇮🇳',lat:20.6,lon:78.9}, BR:{name:'Brazil',flag:'🇧🇷',lat:-14.2,lon:-51.9},
+  MX:{name:'Mexico',flag:'🇲🇽',lat:23.6,lon:-102.6}, JP:{name:'Japan',flag:'🇯🇵',lat:36.2,lon:138.3},
+  KR:{name:'South Korea',flag:'🇰🇷',lat:35.9,lon:127.8}, ES:{name:'Spain',flag:'🇪🇸',lat:40.5,lon:-3.7},
+  IT:{name:'Italy',flag:'🇮🇹',lat:41.9,lon:12.6}, NL:{name:'Netherlands',flag:'🇳🇱',lat:52.1,lon:5.3},
+  PH:{name:'Philippines',flag:'🇵🇭',lat:12.9,lon:121.8}, ID:{name:'Indonesia',flag:'🇮🇩',lat:-0.8,lon:113.9},
+  TH:{name:'Thailand',flag:'🇹🇭',lat:15.9,lon:101.0}, VN:{name:'Vietnam',flag:'🇻🇳',lat:14.1,lon:108.3},
+  MY:{name:'Malaysia',flag:'🇲🇾',lat:4.2,lon:102.0}, SG:{name:'Singapore',flag:'🇸🇬',lat:1.35,lon:103.8},
+  PL:{name:'Poland',flag:'🇵🇱',lat:51.9,lon:19.1}, SE:{name:'Sweden',flag:'🇸🇪',lat:60.1,lon:18.6},
+  NO:{name:'Norway',flag:'🇳🇴',lat:60.5,lon:8.5}, DK:{name:'Denmark',flag:'🇩🇰',lat:56.3,lon:9.5},
+  FI:{name:'Finland',flag:'🇫🇮',lat:61.9,lon:25.7}, IE:{name:'Ireland',flag:'🇮🇪',lat:53.4,lon:-8.2},
+  PT:{name:'Portugal',flag:'🇵🇹',lat:39.4,lon:-8.2}, BE:{name:'Belgium',flag:'🇧🇪',lat:50.5,lon:4.5},
+  CH:{name:'Switzerland',flag:'🇨🇭',lat:46.8,lon:8.2}, AT:{name:'Austria',flag:'🇦🇹',lat:47.5,lon:14.6},
+  CZ:{name:'Czechia',flag:'🇨🇿',lat:49.8,lon:15.5}, RO:{name:'Romania',flag:'🇷🇴',lat:45.9,lon:25.0},
+  GR:{name:'Greece',flag:'🇬🇷',lat:39.07,lon:21.8}, TR:{name:'Turkey',flag:'🇹🇷',lat:39.0,lon:35.2},
+  RU:{name:'Russia',flag:'🇷🇺',lat:61.5,lon:105.3}, UA:{name:'Ukraine',flag:'🇺🇦',lat:48.4,lon:31.2},
+  ZA:{name:'South Africa',flag:'🇿🇦',lat:-30.6,lon:22.9}, NG:{name:'Nigeria',flag:'🇳🇬',lat:9.08,lon:8.68},
+  EG:{name:'Egypt',flag:'🇪🇬',lat:26.8,lon:30.8}, KE:{name:'Kenya',flag:'🇰🇪',lat:-0.02,lon:37.9},
+  SA:{name:'Saudi Arabia',flag:'🇸🇦',lat:23.9,lon:45.08}, AE:{name:'UAE',flag:'🇦🇪',lat:23.4,lon:53.85},
+  IL:{name:'Israel',flag:'🇮🇱',lat:31.05,lon:34.85}, PK:{name:'Pakistan',flag:'🇵🇰',lat:30.4,lon:69.3},
+  BD:{name:'Bangladesh',flag:'🇧🇩',lat:23.7,lon:90.4}, NZ:{name:'New Zealand',flag:'🇳🇿',lat:-40.9,lon:174.9},
+  AR:{name:'Argentina',flag:'🇦🇷',lat:-38.4,lon:-63.6}, CL:{name:'Chile',flag:'🇨🇱',lat:-35.7,lon:-71.5},
+  CO:{name:'Colombia',flag:'🇨🇴',lat:4.6,lon:-74.3}, PE:{name:'Peru',flag:'🇵🇪',lat:-9.19,lon:-75.02},
+  CN:{name:'China',flag:'🇨🇳',lat:35.86,lon:104.2}, TW:{name:'Taiwan',flag:'🇹🇼',lat:23.7,lon:121.0},
+  HK:{name:'Hong Kong',flag:'🇭🇰',lat:22.3,lon:114.17},
+};
+function countryInfo(code) { return COUNTRY_INFO[code] || { name: code, flag: '🌐', lat: 0, lon: 0, unknown: true }; }
+
+async function fetchGeography(start, end) {
+  const rep = await queryAnalytics({
+    ids: 'channel==MINE', startDate: start, endDate: end,
+    metrics: 'views,estimatedMinutesWatched', dimensions: 'country', maxResults: 50,
+  });
+  const rows = rowsToObjects(rep);
+  const totalViews = rows.reduce((a,r) => a + (r.views||0), 0);
+  return rows.map(r => ({
+    code: r.country, ...countryInfo(r.country), views: r.views, watchTimeHours: r.estimatedMinutesWatched==null?null:r.estimatedMinutesWatched/60,
+    pctViews: totalViews ? (r.views/totalViews)*100 : 0,
+  })).sort((a,b) => b.views - a.views);
+}
+
+function parseISODuration(iso) {
+  if (!iso) return null;
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return null;
+  return (parseInt(m[1]||0,10)*3600) + (parseInt(m[2]||0,10)*60) + parseInt(m[3]||0,10);
+}
+
+async function getVideoDurations(videoIds) {
+  if (!videoIds.length) return {};
+  const out = {};
+  for (let i=0; i<videoIds.length; i+=50) {
+    const batch = videoIds.slice(i, i+50);
+    const res = await apiCallWithRetry(() => gapi.client.youtube.videos.list({ part:'contentDetails,snippet', id: batch.join(',') }));
+    (res.result.items||[]).forEach(v => { out[v.id] = { seconds: parseISODuration(v.contentDetails.duration), title: v.snippet.title }; });
+  }
+  return out;
+}
+
+// ================= DATA FETCH ORCHESTRATION =================
+function fmtDateISO(d) { return d.toISOString().slice(0,10); }
+
+function computeRangeForMode(mode) {
+  if (mode==='28d') return {...H78G05.period(28),label:'Last 28 Days'};
+  if (mode==='365d') return {...H78G05.period(365),label:'Trailing 365 Days'};
+  const end=H78G05.period(1).end;
+  if(mode==='lifetime') return {start:state.channelInfo?.publishedAt?.slice(0,10)||end,end,label:'Full Lifetime'};
+  const s=document.getElementById('customStartDate').value,e=document.getElementById('customEndDate').value;
+  return {start:s,end:e,label:s+' to '+e};
+}
+
+async function fetchPeriodTotals(start, end) {
+  const rep = await queryAnalytics({
+    ids: 'channel==MINE', startDate: start, endDate: end,
+    metrics: 'views,engagedViews,estimatedMinutesWatched,averageViewDuration,subscribersGained,subscribersLost,likes',
+  });
+  const row = rowsToObjects(rep)[0] || {};
+  return {
+    views: row.views ?? null, engagedViews: row.engagedViews ?? null,
+    watchTimeHours: row.estimatedMinutesWatched != null ? row.estimatedMinutesWatched/60 : null,
+    avgViewDurationSec: row.averageViewDuration ?? null,
+    subscribersGained: row.subscribersGained ?? null, subscribersLost: row.subscribersLost ?? null,
+    subscribers: (row.subscribersGained != null && row.subscribersLost != null) ? row.subscribersGained - row.subscribersLost : null,
+    likes: row.likes ?? null, engagementRate: DERIVED_METRICS_APPROVED&&row.likes!=null&&row.views?(row.likes/row.views)*100:null,
+    ctr: null, thumbnailImpressions: null, stayedToWatchPct: null, newViewers: null, returningViewers: null,
+  };
+}
+
+async function fetchDailySeries(start, end) {
+  const rep = await queryAnalytics({ ids: 'channel==MINE', startDate: start, endDate: end, metrics: 'views,engagedViews,estimatedMinutesWatched,subscribersGained,subscribersLost,averageViewDuration,averageViewPercentage', dimensions: 'day', sort: 'day' });
+  return rowsToObjects(rep).map(r => ({ date: r.day, avgDuration:r.averageViewDuration, avgPercent:r.averageViewPercentage, views: r.views, engagedViews: r.engagedViews, subscribersGained:r.subscribersGained, subscribersLost:r.subscribersLost, watchTimeHours: r.estimatedMinutesWatched==null?null:r.estimatedMinutesWatched/60 }));
+}
+
+async function fetchTopVideosWithSplit(start,end) {
+  const rep=await queryAnalytics({ids:'channel==MINE',startDate:start,endDate:end,metrics:'views,engagedViews,estimatedMinutesWatched,likes,subscribersGained',dimensions:'video,creatorContentType',sort:'-views',maxResults:25});
+  const rows=rowsToObjects(rep);
+  const ids=[...new Set(rows.map(r=>r.video).filter(Boolean))];
+  const metadata=await getVideoDurations(ids);
+  return {videos:rows.filter(r=>r.video).map(r=>({
+    id:r.video,title:metadata[r.video]?.title||r.video,contentType:H78G05.type(r.creatorContentType),isLive:H78G05.type(r.creatorContentType)==='LIVE_STREAM',
+    views:r.views??null,engagedViews:r.engagedViews??null,watchTime:r.estimatedMinutesWatched==null?null:r.estimatedMinutesWatched/60,likes:r.likes??null,subs:r.subscribersGained??null,ctr:null,thumb:null
+  }))};
+}
+async function fetchContentTypes(start,end,raw=false) {
+  // Separate channel-wide report, not sums of the ranked top-video sample.
+  start=start<'2019-01-01'?'2019-01-01':start;
+  if(start>end)return {};
+  const epoch=state.sessionEpoch,id=state.channelInfo?.id,rows=[];const seen=new Set();
+  for(let i=0;i<100;i++) {
+    const rep=await queryAnalytics({ids:'channel==MINE',startDate:start,endDate:end,dimensions:'day,creatorContentType',metrics:'views,engagedViews,estimatedMinutesWatched,subscribersGained,subscribersLost,likes',sort:'day,creatorContentType',maxResults:200,startIndex:i*200+1});
+    requireSession(epoch,id);
+    const page=rowsToObjects(rep);
+    for(const row of page){const key=row.day+'|'+row.creatorContentType;if(seen.has(key))throw Error('Duplicate content report row');seen.add(key);rows.push(row);}
+    if(page.length<200) return raw?rows:H78G05.classifyRows(rows);
+  }
+  throw Error('Content report page limit reached; incomplete data omitted');
+}
+
+async function refreshSubscriberCount() {
+  try {
+    const info = await getChannelInfo();
+    if (info.id!==state.channelInfo?.id) throw Error('Channel changed; sign out and sign in again');
+    state.channelInfo = info; // refresh only within authenticated channel
+    return info.subscriberCount;
+  } catch(e) {
+    throw Error('Could not verify current channel and subscriber count');
+  }
+}
+
+async function fetchAndBuildPull(start,end,label) {
+  const epoch=state.sessionEpoch,channelId=state.channelInfo?.id;
+  if(!H78G05.channelOK(channelId)||!H78G05.validRange({start,end}))throw Error('Invalid channel or date range');
+  const subscriberCount=await refreshSubscriberCount();
+  requireSession(epoch,channelId);
+  const optional=async fn=>{try {return {value:await fn(),status:'ok'};}catch(e){console.error('Optional analytics report failed',e);return {value:null,status:'failed'};}};
+  const [totals,dailySeries,videoData,traffic,geo,content]=await Promise.all([
+    fetchPeriodTotals(start,end),fetchDailySeries(start,end),optional(()=>fetchTopVideosWithSplit(start,end)),
+    optional(()=>fetchTrafficSources(start,end)),optional(()=>fetchGeography(start,end)),optional(()=>fetchContentTypes(start,end))
+  ]);
+  requireSession(epoch,channelId);
+  const subsOverride=document.getElementById('subsOverrideInput')?.value;
+  const manual=subsOverride!==''&&subsOverride!=null&&Number.isInteger(Number(subsOverride))&&Number(subsOverride)>=0;
+  totals.totalSubscribers=manual?Number(subsOverride):subscriberCount;
+  const types=content.value;
+  const points=dailySeries.map(d=>({date:d.date,value:d.views??null}));
+  const pull={
+    id:'pull_'+Date.now()+'_'+crypto.randomUUID(),channelId,label:String(label||start+' to '+end).slice(0,300),savedAt:new Date().toISOString(),range:{start,end},
+    totals,videos:videoData.value?.videos||[],contentTypes:types,liveTotals:H78G05.displayContent(types?.LIVE_STREAM),shortTotals:H78G05.displayContent(types?.SHORTS),uploadTotals:H78G05.displayContent(types?.VIDEO_ON_DEMAND),otherTotals:null,
+    dailySeries:{metricName:'views',points},watchTimeDailySeries:dailySeries.map(d=>({date:d.date,value:d.watchTimeHours??null})),
+    trafficSources:traffic.value,geography:geo.value,freshness:H78G05.freshness(points,end),
+    quality:{traffic:traffic.status,geography:geo.status,contentTypes:content.status,topVideos:videoData.status,topVideoLimit:25,geographyLimit:50,contentTypeCoverage:start<'2019-01-01'?'partial-before-2019':'reported-rows-only',subscriberSource:manual?'owner-override':'YouTube Data API (may be rounded)',eligibility:'not retrieved'}
+  };
+  return H78G05.sanitizePull(pull,channelId);
+}
+
+// ================= RETRY-ONLY TRAFFIC/GEO =================
+async function retryTrafficAndGeo(targetKind) {
+  if(state.busy||!state.channelInfo)return;
+  const epoch=state.sessionEpoch,id=state.channelInfo.id;state.busy=true;
+  const btnId = targetKind === 'lifetime' ? 'retryLtBtn' : 'retry28Btn';
+  const btn = document.getElementById(btnId);
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Retrying…'; }
+  try {
+    const target = targetKind === 'lifetime' ? state.lifetime : state.recent28;
+    if (!target) throw Error('Refresh baseline first');
+    const range=target.range;
+    const [trafficSources, geography] = await Promise.all([
+      fetchTrafficSources(range.start, range.end).catch(e => { console.error(e); return null; }),
+      fetchGeography(range.start, range.end).catch(e => { console.error(e); return null; }),
+    ]);
+    requireSession(epoch,id);
+    if(target!==(targetKind==='lifetime'?state.lifetime:state.recent28))return;
+    if (trafficSources!==null) {target.trafficSources=trafficSources;target.quality.traffic='ok';}
+    if (geography!==null) {target.geography=geography;target.quality.geography='ok';}
+    if (targetKind === 'lifetime') saveLifetime(); else saveRecent28();
+    if (!trafficSources && !geography) setFetchStatus('err', 'Retry failed again — Google\'s API may still be having issues. Try again in a few minutes.');
+    else setFetchStatus('ok', 'Traffic Sources / Geography refreshed successfully.');
+    render();
+  }catch(e){if(sessionActive(epoch,id))setFetchStatus('err','Report retry failed.');}finally{
+    if(sessionActive(epoch,id))state.busy=false;
+    if (btn) { btn.disabled = false; btn.textContent = '🔁 Retry Traffic/Geo Only'; }
+  }
+}
+
+// ================= FETCH PANEL UI =================
+function selectFetchMode(mode) {
+  state.fetchMode = mode;
+  document.querySelectorAll('.fetch-opt').forEach(el => el.classList.toggle('active', el.dataset.mode===mode));
+  document.getElementById('customRangeRow').style.display = mode==='custom' ? 'flex' : 'none';
+  const r = mode !== 'custom' ? computeRangeForMode(mode) : null;
+  if (r) document.getElementById('pullLabelInput').value = r.label;
+}
+
+async function fetchAndSavePull() {
+  if(state.busy||!state.channelInfo)return;
+  const epoch=state.sessionEpoch,id=state.channelInfo.id;
+  const btn=document.getElementById('fetchBtn');
+  const range = computeRangeForMode(state.fetchMode);
+  if (!H78G05.validRange(range)) { setFetchStatus('err','Pick a valid completed Pacific-time date range.'); return; }
+  state.busy=true;btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Fetching…';
+  setFetchStatus('info', `Fetching ${range.label}…`);
+  try {
+    const label = document.getElementById('pullLabelInput').value || range.label;
+    const pull = await fetchAndBuildPull(range.start, range.end, label);
+    requireSession(epoch,id);
+    const pulls=[...state.pulls,pull].sort((a,b)=>a.savedAt.localeCompare(b.savedAt));saveBundle({...state,pulls});state.pulls=pulls;
+    setFetchStatus('ok', `Snapshot saved: ${label}`);
+    document.getElementById('subsOverrideInput').value = '';
+    render();
+  } catch(e) { if(sessionActive(epoch,id))setFetchStatus('err', 'Fetch failed: ' + (e?.result?.error?.message || e.message)); }
+  finally {if(sessionActive(epoch,id))state.busy=false;btn.disabled=false;btn.textContent='Fetch & Save Snapshot';}
+}
+
+function setFetchStatus(type, msg) {
+  const el = document.getElementById('fetchStatus');
+  if (!msg) { el.innerHTML=''; return; }
+  el.innerHTML = `<span class="${type==='err'?'err':type==='info'?'info':'ok'}">${type==='info'?'<span class="spinner"></span> ':''}${H78G05.escapeHTML(msg)}</span>`;
+}
+
+// ================= LIFETIME =================
+async function refreshLifetime() {
+  if(state.busy||!state.channelInfo)return;
+  const epoch=state.sessionEpoch,id=state.channelInfo.id;state.busy=true;
+  const btn = document.getElementById('refreshLifetimeBtn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Refreshing…'; }
+  try {
+    const ltRange = computeRangeForMode('lifetime');
+    const recentRange = computeRangeForMode('28d');
+    const [ltPull, recentPull] = await Promise.all([
+      fetchAndBuildPull(ltRange.start, ltRange.end, 'Lifetime'),
+      fetchAndBuildPull(recentRange.start, recentRange.end, 'Last 28 Days'),
+    ]);
+    requireSession(epoch,id);
+    const lifetime={...ltPull,rangeLabel:ltRange.start+' → '+ltRange.end,daysCovered:ltPull.dailySeries.points.length};
+    saveBundle({...state,lifetime,recent28:recentPull});state.lifetime=lifetime;state.recent28=recentPull;
+    render();
+  } catch(e) { if(sessionActive(epoch,id))setFetchStatus('err', 'Lifetime refresh failed: ' + (e?.result?.error?.message || e.message)); }
+  finally {if(sessionActive(epoch,id))state.busy=false;if(btn){btn.disabled=false;btn.textContent='🔄 Refresh from API';}}
+}
+
+// ================= COMPETITOR COMPARISON =================
+async function resolveChannelByHandle(handle) {
+  const clean = handle.trim().replace(/^@/, '');
+  return apiCallWithRetry(async () => {
+    const res = await gapi.client.youtube.channels.list({ part: 'snippet,statistics,contentDetails', forHandle: clean });
+    if (!res.result.items || !res.result.items.length) throw new Error(`No channel found for @${clean}`);
+    const ch = res.result.items[0];
+    return {
+      id: ch.id, handle: '@'+clean, title: ch.snippet.title, thumbnail: ch.snippet.thumbnails?.default?.url,
+      publishedAt: ch.snippet.publishedAt,
+      subscriberCount: ch.statistics.hiddenSubscriberCount ? null : parseInt(ch.statistics.subscriberCount, 10),
+      viewCount: parseInt(ch.statistics.viewCount, 10), videoCount: parseInt(ch.statistics.videoCount, 10),
+      uploadsPlaylistId: ch.contentDetails?.relatedPlaylists?.uploads,
+    };
+  });
+}
+
+async function fetchRecentVideoStats(uploadsPlaylistId, daysBack) {
+  if (!uploadsPlaylistId) return { videos: [], totalViews: 0, count: 0 };
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - daysBack);
+  let videos = [];
+  let pageToken = null;
+  for (let page = 0; page < 4; page++) {
+    const res = await apiCallWithRetry(() => gapi.client.youtube.playlistItems.list({
+      part: 'contentDetails,snippet', playlistId: uploadsPlaylistId, maxResults: 50, pageToken: pageToken || undefined,
+    }));
+    const items = res.result.items || [];
+    let hitOld = false;
+    items.forEach(it => {
+      const publishedAt = new Date(it.contentDetails.videoPublishedAt || it.snippet.publishedAt);
+      if (publishedAt >= cutoff) videos.push({ id: it.contentDetails.videoId, publishedAt });
+      else hitOld = true;
+    });
+    pageToken = res.result.nextPageToken;
+    if (!pageToken || hitOld) break;
+  }
+  if (!videos.length) return { videos: [], totalViews: 0, count: 0 };
+  const ids = videos.map(v => v.id);
+  let totalViews = 0, totalLikes = 0;
+  for (let i=0; i<ids.length; i+=50) {
+    const batch = ids.slice(i, i+50);
+    const res = await apiCallWithRetry(() => gapi.client.youtube.videos.list({ part:'statistics', id: batch.join(',') }));
+    (res.result.items||[]).forEach(v => { totalViews += parseInt(v.statistics.viewCount||0,10); totalLikes += parseInt(v.statistics.likeCount||0,10); });
+  }
+  return { videos, totalViews, totalLikes, count: videos.length };
+}
+
+function computeSimpleGrade(myVal, theirVal, higherIsBetter=true) {
+  if (myVal == null || theirVal == null) return { letter:'—', diffPct: null };
+  const diff = theirVal === 0 ? (myVal>0?100:0) : ((myVal - theirVal) / Math.abs(theirVal)) * 100;
+  const effectiveDiff = higherIsBetter ? diff : -diff;
+  // Widened, fairer bands: small gaps land in B/C, only large gaps hit A or F
+  let letter;
+  if (effectiveDiff >= 50) letter = 'A';
+  else if (effectiveDiff >= 15) letter = 'B';
+  else if (effectiveDiff >= -15) letter = 'C';
+  else if (effectiveDiff >= -50) letter = 'D';
+  else letter = 'F';
+  return { letter, diffPct: diff };
+}
+
+function monthsSince(publishedAt) {
+  if (!publishedAt) return null;
+  const months = (new Date() - new Date(publishedAt)) / (1000*60*60*24*30.44);
+  return Math.max(months, 0.5); // floor to avoid divide-by-near-zero for brand new channels
+}
+
+async function runCompetitorComparison() {
+  if(!DERIVED_METRICS_APPROVED){setCompareStatus('info','Competitor scoring held pending policy approval.');return;}
+  const input = document.getElementById('competitorHandleInput').value.trim();
+  if (!input) { setCompareStatus('err', 'Enter a channel @handle to compare.'); return; }
+  if (!state.channelInfo) { setCompareStatus('err', 'Your channel info isn\'t loaded yet — sign in first.'); return; }
+  const btn = document.getElementById('compareBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Looking up…';
+  setCompareStatus('info', `Looking up ${input}…`);
+  try {
+    const theirs = await resolveChannelByHandle(input);
+    setCompareStatus('info', `Found ${theirs.title} — pulling recent video stats…`);
+    const [my28, their28] = await Promise.all([
+      fetchRecentVideoStats(state.channelInfo.uploadsPlaylistId, 28),
+      fetchRecentVideoStats(theirs.uploadsPlaylistId, 28),
+    ]);
+    state.competitorResult = {
+      mine: { ...state.channelInfo, recent28: my28 },
+      theirs: { ...theirs, recent28: their28 },
+      comparedAt: new Date().toISOString(),
+    };
+    setCompareStatus('ok', `Comparison ready: HANGAR 78 vs. ${theirs.title}`);
+    render();
+  } catch(e) {
+    setCompareStatus('err', 'Comparison failed: ' + (e?.result?.error?.message || e.message));
+  } finally {
+    btn.disabled = false; btn.textContent = 'Compare';
+  }
+}
+function setCompareStatus(type, msg) {
+  const el = document.getElementById('compareStatus');
+  if (!msg) { el.innerHTML=''; return; }
+  el.innerHTML = `<span class="${type==='err'?'err':type==='info'?'info':'ok'}">${type==='info'?'<span class="spinner"></span> ':''}${H78G05.escapeHTML(msg)}</span>`;
+}
+
+function resetCompetitorComparison() {
+  state.competitorResult = null;
+  document.getElementById('competitorHandleInput').value = '';
+  setCompareStatus(null, '');
+  render();
+}
+
+function renderCompetitorComparison() {
+  const c = state.competitorResult;
+  const el = document.getElementById('compareResults');
+  const resetBtn = document.getElementById('compareResetBtn');
+  if (!c) { el.innerHTML = ''; if (resetBtn) resetBtn.style.display = 'none'; return; }
+  if (resetBtn) resetBtn.style.display = 'inline-flex';
+  const { mine, theirs } = c;
+  const myAvgViews28 = mine.recent28.count ? mine.recent28.totalViews / mine.recent28.count : null;
+  const theirAvgViews28 = theirs.recent28.count ? theirs.recent28.totalViews / theirs.recent28.count : null;
+
+  const myMonths = monthsSince(mine.publishedAt), theirMonths = monthsSince(theirs.publishedAt);
+  const mySubsPerMonth = (mine.subscriberCount!=null && myMonths) ? mine.subscriberCount/myMonths : null;
+  const theirSubsPerMonth = (theirs.subscriberCount!=null && theirMonths) ? theirs.subscriberCount/theirMonths : null;
+  const myViewsPerMonth = myMonths ? mine.viewCount/myMonths : null;
+  const theirViewsPerMonth = theirMonths ? theirs.viewCount/theirMonths : null;
+
+  function col(cls, chan, is28Avg) {
+    return `<div class="compare-col ${cls}">
+      <div class="compare-channel-head">
+        ${chan.thumbnail ? `<img src="${chan.thumbnail}">` : ''}
+        <div><div class="cname">${chan.title}</div><div class="chandle">${chan.handle || ''}</div></div>
+      </div>
+      <div class="compare-stat-row"><span class="lbl">Total Subscribers</span><span class="val">${chan.subscriberCount!=null?fmt(chan.subscriberCount):'Hidden'}</span></div>
+      <div class="compare-stat-row"><span class="lbl">Lifetime Views</span><span class="val">${fmt(chan.viewCount)}</span></div>
+      <div class="compare-stat-row"><span class="lbl">Views (Last 28d uploads)</span><span class="val">${fmt(chan.recent28.totalViews)}</span></div>
+      <div class="compare-stat-row"><span class="lbl">Avg Views/Video (28d)</span><span class="val">${is28Avg!=null?fmt(Math.round(is28Avg)):'—'}</span></div>
+    </div>`;
+  }
+
+  const grades = [
+    { label: 'Subscriber Growth Rate (per month since launch)', g: computeSimpleGrade(mySubsPerMonth, theirSubsPerMonth) },
+    { label: 'Lifetime View Growth Rate (per month since launch)', g: computeSimpleGrade(myViewsPerMonth, theirViewsPerMonth) },
+    { label: 'Recent Views (Last 28d uploads)', g: computeSimpleGrade(mine.recent28.totalViews, theirs.recent28.totalViews) },
+    { label: 'Avg Views/Video (28d)', g: computeSimpleGrade(myAvgViews28, theirAvgViews28) },
+  ];
+
+  let html = `<div class="compare-grid">${col('mine', mine, myAvgViews28)}${col('theirs', theirs, theirAvgViews28)}</div>`;
+  html += `<div style="margin-top:16px;">
+    <div class="subsectiontitle">Head-to-Head Grades (growth-rate normalized — fair across channel ages)</div>
+    <div style="font-size:11px; color:#888; margin-bottom:8px;">Subscriber and view totals are divided by each channel's age in months, so a newer fast-growing channel isn't unfairly penalized against an older one that's had more time to accumulate raw numbers.</div>`;
+  grades.forEach(row => {
+    html += `<div class="compare-grade-row"><span>${row.label}</span><span class="compare-mini-grade grade-${row.g.letter}">${row.g.letter}</span></div>`;
+  });
+  html += `</div>
+  <div class="not-available" style="margin-top:12px;">ℹ️ Only public metrics are available for other channels. Private analytics like watch time, CTR, retention, and traffic sources are only accessible to a channel's own owner — no API can bypass that, for anyone's privacy and security.</div>`;
+  el.innerHTML = html;
+}
+
+function channelAgeLabel(publishedAt) {
+  if (!publishedAt) return '—';
+  const years = ((new Date() - new Date(publishedAt)) / (1000*60*60*24*365.25));
+  return years >= 1 ? `${years.toFixed(1)} yrs` : `${Math.round(years*12)} mo`;
+}
+
+// ================= SHARED HELPERS =================
+function fmt(n) {
+  if (n === null || n === undefined) return '—';
+  if(typeof n!=='number'||!Number.isFinite(n))return '—';
+  if (Math.abs(n) >= 1000) return n.toLocaleString();
+  return n % 1 === 0 ? n.toString() : n.toFixed(2);
+}
+function formatSeconds(sec) {
+  if (sec == null || isNaN(sec)) return '—';
+  sec = Math.round(sec);
+  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  const pad = n => String(n).padStart(2,'0');
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+function fmtDelta(curr, prev) { if (curr==null || prev==null) return null; return curr - prev; }
+
+function deletePull(id){if(state.busy)return;const pulls=state.pulls.filter(p=>p.id!==id);try{saveBundle({...state,pulls});state.pulls=pulls;render();}catch(e){setFetchStatus('err','Could not save deletion.');}}
+function openClearModal() { document.getElementById('clearModal').classList.add('show'); }
+function closeClearModal() { document.getElementById('clearModal').classList.remove('show'); }
+function clearAll(){if(state.busy)return;try{saveBundle({...state,pulls:[]});state.pulls=[];closeClearModal();render();}catch(e){setFetchStatus('err','Could not save deletion.');}}
+
+function exportBackup() {
+  let backup; try { backup=H78G05.backup(state); } catch(e) {setFetchStatus('err',e.message);return;}
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'hangar78-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+  setFetchStatus('ok','Backup downloaded.');
+}
+function importBackupFile(file){
+ if(state.busy||!state.channelInfo||!state.isSignedIn)return;
+ if(!file||file.size>10*1024*1024){setFetchStatus('err','Backup exceeds 10 MiB development limit.');return;}
+ const epoch=state.sessionEpoch,id=state.channelInfo.id;state.busy=true;
+ const r=new FileReader();
+ r.onerror=()=>{if(sessionActive(epoch,id)){state.busy=false;setFetchStatus('err','Could not read backup.');}};
+ r.onload=e=>{
+  try{requireSession(epoch,id);const next=H78G05.sanitizeBackup(JSON.parse(e.target.result),id);
+   if(!confirm('Replace G.05 local records for this channel?'))return;
+   saveBundle({...state,...next});Object.assign(state,next);setFetchStatus('ok','Restored '+next.pulls.length+' snapshot(s).');render();if(typeof drawBrief==='function')drawBrief();
+  }catch(err){if(sessionActive(epoch,id))setFetchStatus('err','Restore rejected: '+err.message);}
+  finally{if(sessionActive(epoch,id))state.busy=false;}
+ };
+ r.readAsText(file);
+}
+
+// ================= CHARTS =================
+function svgLineChart(trendData) {
+  const w = 900, h = 240, padL = 46, padR = 46, padTB = 20, padBottom = 34;
+  const seriesKeys = [ { key:'views', color:'#ff0000' }, { key:'engagedViews', color:'#3ea6ff' } ];
+  const allVals = trendData.flatMap(d => seriesKeys.map(s => d[s.key]).filter(v => v!=null));
+  const maxV = Math.max(1, ...allVals);
+  const subVals = trendData.map(d => d.subscribers).filter(v=>v!=null);
+  const maxSub = Math.max(1, ...subVals);
+  const plotW = w - padL - padR, plotH = h - padTB - padBottom;
+  const stepX = plotW / Math.max(1, trendData.length - 1);
+  function pt(i, val, max) { return [padL + i*stepX, padTB + plotH - (val/max)*plotH]; }
+  let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:100%; overflow:visible;">`;
+  const ticks = 4;
+  for (let t=0; t<=ticks; t++) {
+    const y = padTB + plotH - (t/ticks)*plotH;
+    svg += `<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="#262626" stroke-width="1"/>`;
+    svg += `<text x="${padL-8}" y="${y+3}" text-anchor="end" fill="#ff6666" font-size="10">${fmt(Math.round((t/ticks)*maxV))}</text>`;
+    if (subVals.length) svg += `<text x="${w-padR+8}" y="${y+3}" text-anchor="start" fill="#4caf50" font-size="10">${fmt(Math.round((t/ticks)*maxSub))}</text>`;
+  }
+  seriesKeys.forEach(s => {
+    const pts = trendData.map((d,i) => d[s.key]!=null ? pt(i, d[s.key], maxV) : null).filter(Boolean);
+    if (pts.length) { svg += `<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${s.color}" stroke-width="2.5"/>`; pts.forEach(p => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${s.color}"/>`); }
+  });
+  if (subVals.length) {
+    const pts = trendData.map((d,i) => d.subscribers!=null ? pt(i, d.subscribers, maxSub) : null).filter(Boolean);
+    svg += `<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#2ba640" stroke-width="2.5" stroke-dasharray="4,3"/>`;
+    pts.forEach(p => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#2ba640"/>`);
+  }
+  trendData.forEach((d,i) => { const x = padL + i*stepX; const anchor = i===0?'start':(i===trendData.length-1?'end':'middle'); svg += `<text x="${x}" y="${h-10}" text-anchor="${anchor}">${H78G05.escapeHTML(d.label.length>10?d.label.slice(0,10)+'…':d.label)}</text>`; });
+  svg += `<text x="${padL}" y="14" fill="#ff6666" font-size="10">◀ Views/Engaged</text>`;
+  if (subVals.length) svg += `<text x="${w-padR}" y="14" text-anchor="end" fill="#4caf50" font-size="10">Subscribers ▶</text>`;
+  svg += `</svg>`;
+  return svg;
+}
+
+function svgEngagedRatioChart(trendData) {
+  const w = 900, h = 200, padL = 40, padR = 40, padTB = 20, padBottom = 30;
+  const plotW = w - padL - padR, plotH = h - padTB - padBottom;
+  const vals = trendData.map(d => d.ratio).filter(v => v!=null);
+  const maxV = Math.max(10, ...vals);
+  const stepX = plotW / Math.max(1, trendData.length - 1);
+  function pt(i, val) { return [padL + i*stepX, padTB + plotH - (val/maxV)*plotH]; }
+  let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:100%; overflow:visible;">`;
+  for (let t=0; t<=4; t++) { const y = padTB + plotH - (t/4)*plotH; svg += `<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="#1e2d3d" stroke-width="1"/>`; svg += `<text x="${padL-8}" y="${y+3}" text-anchor="end" fill="#6b93b5" font-size="10">${((t/4)*maxV).toFixed(0)}%</text>`; }
+  const pts = trendData.map((d,i) => d.ratio!=null ? pt(i,d.ratio) : null).filter(Boolean);
+  if (pts.length) {
+    const areaPts = `${padL},${padTB+plotH} ${pts.map(p=>p.join(',')).join(' ')} ${padL+(pts.length-1)*stepX},${padTB+plotH}`;
+    svg += `<polygon points="${areaPts}" fill="#3ea6ff" opacity="0.12"/>`;
+    svg += `<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#3ea6ff" stroke-width="2.5"/>`;
+    pts.forEach((p) => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#3ea6ff"/>`);
+  }
+  trendData.forEach((d,i) => { const x = padL + i*stepX; const anchor = i===0?'start':(i===trendData.length-1?'end':'middle'); svg += `<text x="${x}" y="${h-8}" text-anchor="${anchor}" fill="#6b93b5" font-size="10">${H78G05.escapeHTML(d.label.length>10?d.label.slice(0,10)+'…':d.label)}</text>`; });
+  svg += `</svg>`;
+  return svg;
+}
+
+function sparkline(values, color) {
+  const w=140, h=32, pad=4;
+  const valid = values.filter(v => v!=null);
+  if (valid.length < 2) return '';
+  const max = Math.max(...valid), min = Math.min(...valid);
+  const range = (max - min) || 1;
+  const step = (w - pad*2) / (valid.length - 1);
+  const pts = valid.map((v,i) => [pad + i*step, h - pad - ((v-min)/range)*(h-pad*2)]);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${color}" stroke-width="2"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2" fill="${color}"/>`).join('')}</svg>`;
+}
+
+// ================= GRADING =================
+const GRADE_GROUPS = [
+  { title: '📈 Growth & Reach', defs: [
+    { key:'views', label:'Views', icon:'👁', type:'count' },
+    { key:'subscribers', label:'Net Subscribers', icon:'👥', type:'count' },
+    { key:'totalSubscribers', label:'Total Subscribers', icon:'👤', type:'count' },
+  ]},
+  { title: '🎯 Retention & Engagement', defs: [
+    { key:'watchTimeHours', label:'Watch Time', icon:'⏱', type:'count', suffix:' hrs' },
+    { key:'avgViewDurationSec', label:'Avg View Duration', icon:'⏳', type:'count', format:'duration' },
+    { key:'engagementRate', label:'Engagement Rate (Likes/Views)', icon:'❤️', type:'rate', suffix:'%' },
+  ]},
+];
+const ALL_GRADE_DEFS = GRADE_GROUPS.flatMap(g => g.defs);
+
+function gradeColor(letter) { return { A:'#22c55e', B:'#14b8a6', C:'#eab308', D:'#f97316', F:'#ef4444' }[letter] || '#888'; }
+
+function computeMetricGrade(key, type) {
+  const series = state.pulls.map(p => (p.totals ? (p.totals[key] ?? null) : null));
+  const valid = series.map((v,i) => ({v,i})).filter(x => x.v != null);
+  if (valid.length < 2) return { insufficient: true, latest: valid.length ? valid[valid.length-1].v : null, history: series };
+  const latest = valid[valid.length-1].v, prevV = valid[valid.length-2].v, first = valid[0].v;
+  let recentChange, longChange, recentRaw, longRaw;
+  if (type === 'rate') { recentChange = latest - prevV; longChange = latest - first; recentRaw = recentChange * 20; longRaw = longChange * 12; }
+  else {
+    recentChange = prevV !== 0 ? ((latest - prevV) / Math.abs(prevV)) * 100 : (latest > 0 ? 100 : (latest < 0 ? -100 : 0));
+    longChange = first !== 0 ? ((latest - first) / Math.abs(first)) * 100 : (latest > 0 ? 100 : (latest < 0 ? -100 : 0));
+    recentRaw = recentChange; longRaw = longChange / Math.max(1, valid.length - 1);
+  }
+  const combined = recentRaw * 0.65 + longRaw * 0.35;
+  let letter, gradeLabel;
+  if (combined >= 20) { letter='A'; gradeLabel='Excellent'; } else if (combined >= 8) { letter='B'; gradeLabel='Very Good'; }
+  else if (combined >= -8) { letter='C'; gradeLabel='Average'; } else if (combined >= -25) { letter='D'; gradeLabel='Needs Improvement'; }
+  else { letter='F'; gradeLabel='Catastrophic'; }
+  let desc;
+  if (letter === 'A' || letter === 'B') desc = (recentChange > 0 && longChange > 0) ? 'Consistent upward trend across pulls.' : 'Recovering — latest period rebounded.';
+  else if (letter === 'C') desc = 'Holding steady, no major shifts either way.';
+  else desc = (recentChange < 0 && longChange < 0) ? 'Sustained decline — needs intervention.' : 'Dipped after earlier growth — watch closely.';
+  return { insufficient: false, letter, gradeLabel, desc, latest, recentChange, longChange, combined, history: series };
+}
+
+function computeOverallHealth(grades) {
+  const valid = grades.filter(g => !g.insufficient);
+  if (!valid.length) return null;
+  const points = { A:4, B:3, C:2, D:1, F:0 };
+  const avg = valid.reduce((a,g) => a + points[g.letter], 0) / valid.length;
+  let letter, label;
+  if (avg >= 3.5) { letter='A'; label='Excellent'; } else if (avg >= 2.5) { letter='B'; label='Very Good'; }
+  else if (avg >= 1.5) { letter='C'; label='Average'; } else if (avg >= 0.5) { letter='D'; label='Needs Improvement'; } else { letter='F'; label='Catastrophic'; }
+  const improving = valid.filter(g => g.letter==='A'||g.letter==='B').length;
+  const declining = valid.filter(g => g.letter==='D'||g.letter==='F').length;
+  return { letter, label, improving, declining, steady: valid.length-improving-declining, total: valid.length };
+}
+
+function formatGradeValue(g) {
+  if (g.latest == null) return '—';
+  if (g.format === 'duration') return formatSeconds(g.latest);
+  return fmt(g.latest) + (g.suffix||'');
+}
+
+function gradeCardHtml(g) {
+  if (g.insufficient) {
+    const hint = g.key==='totalSubscribers' ? "Total subscribers is auto-fetched, but grading needs 2+ snapshots." : "Needs one more snapshot to grade this metric.";
+    return `<div class="grade-card grade-card-empty"><div class="gc-header"><span>${g.icon}</span><span>${g.label}</span></div><div class="gc-grade" style="color:#555;">—</div><div class="gc-desc">${hint}</div>${g.latest != null ? `<div class="gc-value">${formatGradeValue(g)}</div>` : ''}</div>`;
+  }
+  const arrow = g.recentChange > 0 ? '▲' : (g.recentChange < 0 ? '▼' : '–');
+  const deltaCls = g.recentChange > 0 ? 'up' : (g.recentChange < 0 ? 'down' : 'flat');
+  const deltaUnit = g.type === 'rate' ? 'pp' : '%';
+  const spark = sparkline(g.history, gradeColor(g.letter));
+  return `<div class="grade-card border-${g.letter}"><div class="gc-header"><span>${g.icon}</span><span>${g.label}</span></div><div class="gc-grade grade-${g.letter}">${g.letter}</div><div class="gc-glabel" style="color:${gradeColor(g.letter)};">${g.gradeLabel}</div><div class="gc-desc">${g.desc}</div><div class="gc-value">${formatGradeValue(g)} <span class="gc-delta ${deltaCls}">${arrow} ${g.recentChange>0?'+':''}${g.recentChange.toFixed(1)}${deltaUnit}</span></div><div class="gc-spark">${spark}</div></div>`;
+}
+
+function renderGrades() {
+  if(!DERIVED_METRICS_APPROVED)return '<div class="card">Performance grades retained in source; disabled pending YouTube derived-metrics approval.</div>';
+  const engagedGrade = { key:'engagedViews', ...computeMetricGrade('engagedViews','count') };
+  const allGrades = ALL_GRADE_DEFS.map(d => ({ ...d, ...computeMetricGrade(d.key, d.type) }));
+  const overall = computeOverallHealth([...allGrades, engagedGrade]);
+  let html = '<div class="sectiontitle" style="margin-top:4px;">📋 Performance Grades</div>';
+  if (overall) {
+    html += `<div class="health-hero"><div class="health-grade-badge grade-${overall.letter}">${overall.letter}</div><div><div class="health-title">Overall Channel Health: ${overall.label}</div><div class="health-sub">${overall.improving} improving · ${overall.steady} steady · ${overall.declining} declining (of ${overall.total} graded)</div></div></div>`;
+  } else { html += `<div class="card" style="color:#888; font-size:13px; margin-bottom:16px;">Add at least 2 snapshots to start seeing grades.</div>`; }
+  GRADE_GROUPS.forEach(group => {
+    html += `<div class="subsectiontitle">${group.title}</div><div class="grade-grid">`;
+    group.defs.forEach(d => { html += gradeCardHtml({ ...d, ...computeMetricGrade(d.key, d.type) }); });
+    html += '</div>';
+  });
+  html += `<div class="not-available" style="margin-top:12px;">ℹ️ CTR, thumbnail impressions and new/returning viewers are not implemented here; selected retention reports are available through the Analytics API — they're intentionally omitted here rather than faked.</div>`;
+  html += `<div class="grade-legend" style="margin-top:10px;"><span><b style="color:#22c55e;">A</b> Excellent</span><span><b style="color:#14b8a6;">B</b> Very Good</span><span><b style="color:#eab308;">C</b> Average</span><span><b style="color:#f97316;">D</b> Needs Improvement</span><span><b style="color:#ef4444;">F</b> Catastrophic</span></div>`;
+  return html;
+}
+
+// ================= ENGAGED VIEWS SPOTLIGHT =================
+function renderEngagedViewsSpotlight() {
+  if(!DERIVED_METRICS_APPROVED)return '<div class="card">Engaged views remain in KPI and raw trend sections. Custom ratios and grades held pending policy approval.</div>';
+  const grade = { key:'engagedViews', label:'Engaged Views', icon:'📡', type:'count', ...computeMetricGrade('engagedViews','count') };
+  const trendData = state.pulls.map(p => ({
+    label: p.label, views: p.totals?.views ?? null, engagedViews: p.totals?.engagedViews ?? null, subscribers: null,
+    ratio: (p.totals?.views && p.totals?.engagedViews != null) ? (p.totals.engagedViews / p.totals.views) * 100 : null,
+  }));
+  const latest = trendData[trendData.length-1], prevT = trendData[trendData.length-2];
+  const ratioDelta = (latest?.ratio!=null && prevT?.ratio!=null) ? latest.ratio - prevT.ratio : null;
+  const ratioCls = ratioDelta==null ? 'flat' : (ratioDelta>0.5?'up':(ratioDelta<-0.5?'down':'flat'));
+  const ratioColor = ratioCls==='up'?'#22c55e':(ratioCls==='down'?'#ef4444':'#94a3b8');
+  const ratioArrow = ratioCls==='up'?'▲':(ratioCls==='down'?'▼':'–');
+  let html = `<div class="engaged-head"><div class="eicon">📡</div><div><div class="etitle">Engaged Views — The Hidden Growth Signal</div><div class="esub">Live from the API — views that pass YouTube's active-attention threshold</div></div></div>
+  <div class="engaged-explainer">Raw Views count anyone who saw the video at all. <b>Engaged Views only count people who actually paid attention.</b> Track the Engaged ÷ Views ratio to see if your content is genuinely improving.</div>`;
+  if (trendData.length < 2) { html += `<div class="milestone-empty">Add at least 2 snapshots to see the Engaged Views trend and ratio chart.</div>`; }
+  else {
+    html += `<div class="sectiontitle" style="margin-top:6px;">Views vs. Engaged Views Over Time</div>${svgLineChart(trendData)}
+    <div class="legend"><span><span class="dot" style="background:#ff0000;"></span>Views</span><span><span class="dot" style="background:#3ea6ff;"></span>Engaged Views</span></div>
+    <div class="sectiontitle" style="margin-top:20px;">Engaged ÷ Views Ratio</div>${svgEngagedRatioChart(trendData)}
+    ${latest?.ratio!=null ? `<div class="engaged-ratio-badge" style="background:${ratioColor}22; color:${ratioColor};">${ratioArrow} Current: ${latest.ratio.toFixed(1)}% engaged ${ratioDelta!=null?`(${ratioDelta>0?'+':''}${ratioDelta.toFixed(1)}pp vs last)`:''}</div>` : ''}`;
+  }
+  html += `<div class="sectiontitle" style="margin-top:20px;">Engaged Views Grade</div><div class="grade-grid">${gradeCardHtml(grade)}</div>`;
+  return `<div class="card engaged-card">${html}</div>`;
+}
+
+// ================= TRAFFIC SOURCES & GEOGRAPHY (comparison versions) =================
+function renderTrafficSourcesCard(pullA, pullB) {
+  if (!pullA?.trafficSources?.length && !pullB?.trafficSources?.length) {
+    return `<div class="card" style="margin-top:16px;"><div class="sectiontitle">🧭 Traffic Sources</div><div class="lt-empty">No traffic source data.</div><button class="btn" id="retryLtBtn" onclick="retryTrafficAndGeo('lifetime')" style="margin-top:8px;">🔁 Retry Traffic/Geo Only</button></div>`;
+  }
+  function renderList(pull) {
+    if (!pull?.trafficSources?.length) return `<div class="lt-empty">No data for this window.</div>`;
+    let html = `<div style="display:flex; flex-direction:column; gap:7px;">`;
+    pull.trafficSources.slice(0,8).forEach(s => {
+      const color = sourceColor(s.name);
+      html += `<div><div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:3px;"><span><span class="dot" style="background:${color};"></span> ${H78G05.escapeHTML(s.name)}</span><span style="color:#aaa;">${s.pctViews.toFixed(1)}%</span></div><div style="background:#1f1f1f; border-radius:4px; height:7px; overflow:hidden;"><div style="background:${color}; height:100%; width:${Math.max(s.pctViews,1)}%;"></div></div></div>`;
+    });
+    return html + `</div>`;
+  }
+  return `<div class="card" style="margin-top:16px;">
+    <div class="sectiontitle">🧭 Traffic Sources — Lifetime vs. Last 28 Days</div>
+    <div style="font-size:11px; color:#888; margin-bottom:12px;">Compare your all-time discovery mix against what's happening right now.</div>
+    <div class="split-grid" style="grid-template-columns:1fr 1fr;">
+      <div class="split-col total"><div class="sctitle">🏆 Lifetime (${H78G05.escapeHTML(pullA?.label||'—')})</div>${renderList(pullA)}</div>
+      <div class="split-col live" style="border-top-color:#3ea6ff;"><div class="sctitle" style="color:#3ea6ff;">📅 Last 28 Days${pullB?` (${H78G05.escapeHTML(pullB.label)})`:''}</div>${renderList(pullB)}</div>
+    </div>
+  </div>`;
+}
+
+function heatColor(pct) {
+  const stops = [ { p:0, c:[30,64,175] }, { p:25, c:[59,130,246] }, { p:50, c:[234,179,8] }, { p:75, c:[249,115,22] }, { p:100, c:[239,68,68] } ];
+  let lo = stops[0], hi = stops[stops.length-1];
+  for (let i=0;i<stops.length-1;i++) { if (pct>=stops[i].p && pct<=stops[i+1].p) { lo=stops[i]; hi=stops[i+1]; break; } }
+  const range = hi.p-lo.p || 1, t = (pct-lo.p)/range;
+  const c = lo.c.map((v,i) => Math.round(v + (hi.c[i]-v)*t));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+
+function svgWorldMap(countries) {
+  const w = 900, h = 420, pad = 10;
+  let project, backgroundSvg = '';
+  if (worldMapPathsCache) { project = worldMapPathsCache.project; backgroundSvg = worldMapPathsCache.countryPaths; }
+  else {
+    project = (lat, lon) => [pad + ((lon+180)/360) * (w-pad*2), pad + ((90-lat)/180) * (h-pad*2)];
+    for (let lon=-180; lon<=180; lon+=30) { const [x] = project(0,lon); backgroundSvg += `<line x1="${x}" y1="${pad}" x2="${x}" y2="${h-pad}" stroke="#1c2a3d" stroke-width="1"/>`; }
+    for (let lat=-90; lat<=90; lat+=30) { const [,y] = project(lat,0); backgroundSvg += `<line x1="${pad}" y1="${y}" x2="${w-pad}" y2="${y}" stroke="#1c2a3d" stroke-width="1"/>`; }
+  }
+  const known = countries.filter(c => !c.unknown).slice(0, 30);
+  const maxViews = Math.max(1, ...known.map(c => c.views));
+  let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:100%; background:#0d1420; border-radius:10px;">
+    <defs><clipPath id="mapClip"><rect x="${pad}" y="${pad}" width="${w-pad*2}" height="${h-pad*2}" /></clipPath></defs>
+    <g clip-path="url(#mapClip)">`;
+  svg += backgroundSvg;
+  known.forEach(c => {
+    const [x,y] = project(c.lat, c.lon);
+    const pct = (c.views/maxViews)*100, r = 5 + (c.views/maxViews)*18, color = heatColor(pct);
+    svg += `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity="0.35"/>`;
+    svg += `<circle cx="${x}" cy="${y}" r="${Math.max(r*0.4,4)}" fill="${color}" stroke="#0a0a0a" stroke-width="1.5"><title>${H78G05.escapeHTML(c.flag)} ${H78G05.escapeHTML(c.name)}: ${fmt(c.views)} views (${c.pctViews.toFixed(1)}%)</title></circle>`;
+  });
+  known.slice(0,8).forEach(c => { const [x,y] = project(c.lat, c.lon); svg += `<text x="${x}" y="${y-10}" text-anchor="middle" fill="#ddd" font-size="10" font-weight="600">${H78G05.escapeHTML(c.flag)} ${H78G05.escapeHTML(c.code)}</text>`; });
+  svg += `</g>`;
+  svg += `<rect x="${pad}" y="${pad}" width="${w-pad*2}" height="${h-pad*2}" fill="none" stroke="#2a3f5c" stroke-width="1"/>`;
+  svg += `<text x="${pad+6}" y="${pad+16}" fill="#4a6a8a" font-size="11">${worldMapPathsCache ? '🌍 Real world map (Natural Earth 110m)' : '🌍 Loading real map…'}</text>`;
+  svg += `<g transform="translate(${w-190},${h-34})"><text x="0" y="0" fill="#8899aa" font-size="10">Low</text><rect x="30" y="-9" width="80" height="8" rx="4" fill="url(#heatGrad)"/><text x="118" y="0" fill="#8899aa" font-size="10">High</text></g>
+  <defs><linearGradient id="heatGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${heatColor(0)}"/><stop offset="50%" stop-color="${heatColor(50)}"/><stop offset="100%" stop-color="${heatColor(100)}"/></linearGradient></defs>`;
+  svg += `</svg>`;
+  return svg;
+}
+
+function renderGeographyCard(pullA, pullB) {
+  if (!pullA?.geography?.length && !pullB?.geography?.length) {
+    return `<div class="card" style="margin-top:16px;"><div class="sectiontitle">🌍 Where Your Viewers Are</div><div class="lt-empty">No geographic data.</div></div>`;
+  }
+  function rankedList(geo) {
+    if (!geo?.length) return `<div class="lt-empty">No data for this window.</div>`;
+    const maxPct = Math.max(...geo.map(c=>c.pctViews));
+    let html = `<div style="display:flex; flex-direction:column; gap:6px;">`;
+    geo.slice(0,10).forEach(c => {
+      const color = heatColor((c.pctViews/maxPct)*100);
+      html += `<div><div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:3px;"><span>${H78G05.escapeHTML(c.flag)} ${H78G05.escapeHTML(c.name)}</span><span style="color:#aaa;">${c.pctViews.toFixed(1)}%</span></div><div style="background:#1f1f1f; border-radius:4px; height:6px; overflow:hidden;"><div style="background:${color}; height:100%; width:${Math.max(c.pctViews,1)}%;"></div></div></div>`;
+    });
+    return html + `</div>`;
+  }
+  const mapSource = pullA?.geography?.length ? pullA : pullB;
+  return `<div class="card" style="margin-top:16px;">
+    <div class="sectiontitle">🌍 Where Your Viewers Are — ${H78G05.escapeHTML(mapSource?.label||'')}</div>
+    <div style="font-size:11px; color:#888; margin-bottom:10px;">Live country-level data from the YouTube Analytics API. Pin size &amp; color = view volume.</div>
+    ${svgWorldMap(mapSource?.geography || [])}
+    <div class="split-grid" style="grid-template-columns:1fr 1fr; margin-top:16px;">
+      <div class="split-col total"><div class="sctitle">🏆 Lifetime Top Countries</div>${rankedList(pullA?.geography)}</div>
+      <div class="split-col live" style="border-top-color:#3ea6ff;"><div class="sctitle" style="color:#3ea6ff;">📅 Last 28 Days Top Countries</div>${rankedList(pullB?.geography)}</div>
+    </div>
+    ${(!pullA?.trafficSources?.length && !pullA?.geography?.length) ? '' : `<div style="margin-top:12px; text-align:right;"><button class="btn" id="retry28Btn" onclick="retryTrafficAndGeo('recent28')">🔁 Retry Traffic/Geo Only</button></div>`}
+  </div>`;
+}
+
+// ================= CONTENT SPLIT =================
+function renderContentSplit(totals, liveTotals, shortTotals, uploadTotals) {
+  function col(cls, icon, title, t) {
+    if (!t) return `<div class="split-col ${cls}"><div class="sctitle">${icon} ${title}</div><div style="color:#666; font-size:12px;">No data</div></div>`;
+    return `<div class="split-col ${cls}"><div class="sctitle">${icon} ${title}</div>
+      <div class="split-row"><span>Views</span><span>${fmt(t.views)}</span></div>
+      <div class="split-row"><span>Watch Time</span><span>${fmt(t.watchTimeHours)} hrs</span></div>
+      <div class="split-row"><span>Subs Gained</span><span>${fmt(t.subscribers)}</span></div>
+      <div class="split-row"><span>Engagement Rate</span><span>${t.engagementRate!=null?fmt(t.engagementRate)+'%':'—'}</span></div>
+    </div>`;
+  }
+  return `<div class="split-grid">
+    ${col('total','📊','Total', totals ? { views: totals.views, watchTimeHours: totals.watchTimeHours, subscribers: totals.subscribers, engagementRate: totals.engagementRate } : null)}
+    ${col('live','🔴','Live Streams', liveTotals)}
+    ${col('shorts','🎬','Shorts', shortTotals)}
+    ${col('total','▶','Uploaded Videos',uploadTotals)}
+  </div>`;
+}
+
+// ================= LIFETIME AREA =================
+function renderLifetimeArea() {
+  const area = document.getElementById('lifetimeArea');
+  const lt = state.lifetime;
+  if (!lt) { area.innerHTML = `<div class="lt-empty">Click "Refresh from API" to load your lifetime baseline.</div>`; document.getElementById('lifetimeExtras').innerHTML = ''; return; }
+  let html = `<div style="font-size:12px; color:#999; margin:8px 0 12px;">Range: <b style="color:#ddd;">${H78G05.escapeHTML(lt.rangeLabel)}</b> · ${lt.daysCovered} days of real daily data</div>`;
+  html += renderContentSplit(lt.totals, lt.liveTotals, lt.shortTotals,lt.uploadTotals);
+  if (lt.totals.totalSubscribers != null) html += `<div class="lt-compare">Total subscribers as of this refresh: <b>${fmt(lt.totals.totalSubscribers)}</b></div>`;
+  area.innerHTML = html;
+  document.getElementById('lifetimeExtras').innerHTML = renderTrafficSourcesCard(lt, state.recent28) + renderGeographyCard(lt, state.recent28);
+}
+
+// ================= MONETIZATION MILESTONE TRACKER =================
+function setMonetizationTarget(hrs) { state.monetizationTargetHours = hrs; render(); }
+function computeTrailing12MonthHours() { return H78G05.trailing(state.lifetime?.watchTimeDailySeries); }
+function computeMonetizationProgress() {
+  const subs=state.channelInfo?.subscriberCount??null, trailing=computeTrailing12MonthHours();
+  if(subs===null&&!trailing)return null;
+  const hoursTarget=state.monetizationTargetHours===3000?3000:4000, subsTarget=hoursTarget===3000?500:1000;
+  return{subs,subsTarget,subsPct:subs===null?null:Math.min(100,subs/subsTarget*100),watchHours:trailing?.total??null,hoursTarget,hoursPct:null,isTrailing:!!trailing,trailing};
+}
+
+function svgHBar(current, target, colorA, colorB, id) {
+  const w = 600, h = 40, pct = target ? Math.min(1, current/target) : 0, barW = pct * w, gradId = 'grad_' + id;
+  let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="max-width:100%; display:block;"><defs><linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${colorA}"/><stop offset="100%" stop-color="${colorB}"/></linearGradient></defs><rect x="0" y="8" width="${w}" height="24" rx="6" fill="#1f1f1f"/><rect x="0" y="8" width="${Math.max(barW,6)}" height="24" rx="6" fill="url(#${gradId})"/>`;
+  [0.25,0.5,0.75].forEach(t => { svg += `<line x1="${t*w}" y1="8" x2="${t*w}" y2="32" stroke="#0a0a0a" stroke-width="1" opacity="0.4"/>`; });
+  svg += `<text x="${Math.max(barW-6,60)}" y="24" text-anchor="end" font-size="12" font-weight="700" fill="#fff">${pct>=0.12? (pct*100).toFixed(0)+'%':''}</text></svg>`;
+  return svg;
+}
+function renderMilestoneTracker() {
+  const m = computeMonetizationProgress();
+  let html = `<div class="sectiontitle">🎯 Monetization Milestone Tracker</div>`;
+  if (!m) { html += `<div class="milestone-empty">Refresh your Lifetime baseline and fetch at least one snapshot to see progress here.</div>`; }
+  else {
+    html += `<div class="milestone-row"><div class="milestone-head"><span>👥 Subscribers: &nbsp;</span><b>${m.subs!=null?fmt(m.subs):'—'} / ${fmt(m.subsTarget)}</b></div>`;
+    if (m.subsPct != null) html += `<div class="hbar-wrap">${svgHBar(m.subs, m.subsTarget, '#a855f7', '#ec4899', 'subs')}</div><div class="hbar-labels"><span>0</span><span>${fmt(m.subsTarget)}</span></div>`;
+    html += `</div>`;
+    html += `<div class="milestone-row"><div class="milestone-head"><span>⏱ Watch Hours: &nbsp;${m.isTrailing?'(general Analytics watch time; NOT eligible hours)':'(eligible hours unavailable)'}
+      <span class="target-toggle"><button class="${m.hoursTarget===4000?'active':''}" onclick="setMonetizationTarget(4000)">Ads: 4,000</button><button class="${m.hoursTarget===3000?'active':''}" onclick="setMonetizationTarget(3000)">Expanded: 3,000</button></span></span>
+      <b>Eligible: — / ${fmt(m.hoursTarget)}</b></div>`;
+    if (m.hoursPct != null) {
+      html += `<div class="hbar-wrap">${svgHBar(m.watchHours, m.hoursTarget, '#3ea6ff', '#22c55e', 'hours')}</div><div class="hbar-labels"><span>0</span><span>${fmt(m.hoursTarget)}</span></div>`;
+      html += m.isTrailing ? `<div class="milestone-sub">✅ Real rolling 365-day window: ${m.trailing.from} → ${m.trailing.asOf} (${m.trailing.days} days).</div>` : `<div class="milestone-sub">⚠ Refresh your Lifetime baseline to compute the true trailing window.</div>`;
+    }
+    html += `<div class="milestone-sub">General rolling Analytics hours: ${fmt(m.watchHours)}. Check YouTube Studio Earn for qualifying hours.</div></div>`;
+  }
+  html += DERIVED_METRICS_APPROVED?renderMilestonePlan(m):'<div class="milestone-sub">Automated quarterly forecasts held pending policy review. Existing code retained.</div>';
+  html += `<div style="font-size:11px; color:#777; margin-top:12px; border-top:1px solid #262626; padding-top:10px;">Studio Earn is authoritative. Expanded YPP: 500 subscribers + 3 public uploads in 90 days + 3,000 eligible hours in 12 months or 3M qualifying Shorts views in 90 days. Ads: 1,000 subscribers + 4,000 eligible hours or 10M qualifying Shorts views. Eligibility not verified here.</div>`;
+  return `<div class="card milestone-card">${html}</div>`;
+}
+
+// ================= QUARTERLY MILESTONE PLAN =================
+function getQuarterMonths(year, q) { const sm=(q-1)*3; return [0,1,2].map(i=>new Date(year,sm+i,1)); }
+function currentQuarter() { const n=new Date(); return { year:n.getFullYear(), q:Math.floor(n.getMonth()/3)+1 }; }
+function quarterKey(year,q){ return `${year}-Q${q}`; }
+function suggestQuarterDefaults(year, q, m) {
+  const months = getQuarterMonths(year, q);
+  const currentSubs = m?.subs ?? 0, currentHours = m?.watchHours ?? 0;
+  const subsGoal = m?.subsTarget || 1000, hoursGoal = m?.hoursTarget || 4000;
+  let subsMonthlyRate=null, hoursMonthlyRate=null;
+  if (state.pulls.length >= 2) {
+    const first=state.pulls[0], last=state.pulls[state.pulls.length-1];
+    const monthsElapsed = Math.max(1, (new Date(last.savedAt)-new Date(first.savedAt))/(1000*60*60*24*30.44));
+    const subsGain = (last.totals?.totalSubscribers??0)-(first.totals?.totalSubscribers??0);
+    if (subsGain>0) subsMonthlyRate = subsGain/monthsElapsed;
+  }
+  if (!subsMonthlyRate || subsMonthlyRate<=0) subsMonthlyRate = Math.max(10, (subsGoal-currentSubs)/12);
+  if (!hoursMonthlyRate || hoursMonthlyRate<=0) hoursMonthlyRate = Math.max(25, (hoursGoal-currentHours)/12);
+  return months.map((d,i) => ({ subs: Math.round(currentSubs+subsMonthlyRate*(i+1)*(1+i*0.15)), hours: Math.round(currentHours+hoursMonthlyRate*(i+1)*(1+i*0.1)) }));
+}
+function getOrCreateQuarterPlan(year,q) {
+  const key = quarterKey(year,q);
+  if (!state.quarterPlans[key]) { const m=computeMonetizationProgress(); state.quarterPlans[key]={targets:suggestQuarterDefaults(year,q,m)}; saveQuarterPlans(); }
+  return state.quarterPlans[key];
+}
+function updateQuarterTarget(year,q,idx,field,value){ const plan=getOrCreateQuarterPlan(year,q); const v=parseFloat(value); plan.targets[idx][field]=isNaN(v)?0:v; saveQuarterPlans(); render(); }
+function resetQuarterToSuggested(year,q){ const m=computeMonetizationProgress(); state.quarterPlans[quarterKey(year,q)]={targets:suggestQuarterDefaults(year,q,m)}; saveQuarterPlans(); render(); }
+function changeQuarterSelector(field,value){ if(!state.selectedQuarter) state.selectedQuarter=currentQuarter(); state.selectedQuarter[field]=parseInt(value,10); render(); }
+function navQuarter(dir){ if(!state.selectedQuarter) state.selectedQuarter=currentQuarter(); let {year,q}=state.selectedQuarter; q+=dir; if(q>4){q=1;year++;} else if(q<1){q=4;year--;} state.selectedQuarter={year,q}; render(); }
+function renderMilestonePlan(m) {
+  if (!state.selectedQuarter) state.selectedQuarter = currentQuarter();
+  const { year, q } = state.selectedQuarter;
+  const months = getQuarterMonths(year, q);
+  const plan = getOrCreateQuarterPlan(year, q);
+  const currentSubs = m?.subs ?? 0, currentHours = m?.watchHours ?? 0;
+  let html = `<div style="margin-top:16px; padding-top:14px; border-top:1px solid #2e1f4d;">
+    <div style="font-size:12px; font-weight:600; color:#ccc;">📆 Quarterly SMART Milestones</div>
+    <div class="quarter-switcher">
+      <button class="qnav" onclick="navQuarter(-1)">◀</button>
+      <select onchange="changeQuarterSelector('q', this.value)">${[1,2,3,4].map(qq=>`<option value="${qq}" ${qq===q?'selected':''}>Q${qq} (${['Jan-Mar','Apr-Jun','Jul-Sep','Oct-Dec'][qq-1]})</option>`).join('')}</select>
+      <select onchange="changeQuarterSelector('year', this.value)">${[year-1,year,year+1].map(yy=>`<option value="${yy}" ${yy===year?'selected':''}>${yy}</option>`).join('')}</select>
+      <button class="qnav" onclick="navQuarter(1)">▶</button>
+      <button class="qnav" onclick="resetQuarterToSuggested(${year},${q})">↻ Reset to suggested</button>
+    </div>
+    <div style="font-size:11px; color:#888; margin-top:6px;">Planning only: hours are general Analytics watch time, not eligible public hours. Targets are editable and not eligibility forecasts.</div>`;
+  if (!m) { html += `<div class="milestone-sub" style="margin-top:8px;">Fetch data above to generate suggested targets.</div></div>`; return html; }
+  html += `<div class="milestone-plan-grid">`;
+  months.forEach((date,i) => {
+    const t = plan.targets[i];
+    const subsPct = t.subs>0?Math.min(100,(currentSubs/t.subs)*100):100, hoursPct = t.hours>0?Math.min(100,(currentHours/t.hours)*100):100;
+    const label = date.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+    const subsColor = subsPct>=90?'#22c55e':subsPct>=50?'#eab308':'#ef4444', hoursColor = hoursPct>=90?'#22c55e':hoursPct>=50?'#eab308':'#ef4444';
+    const subsArrow = subsPct>=90?'▲':subsPct>=50?'●':'▼', hoursArrow = hoursPct>=90?'▲':hoursPct>=50?'●':'▼';
+    html += `<div class="mm-month-block"><div class="mm-month-title">${label}</div><div class="mm-stat-row">
+      <div class="mm-stat"><div class="lbl">👥 Subs Target</div><input type="number" class="mm-input-val" value="${t.subs}" onchange="updateQuarterTarget(${year},${q},${i},'subs',this.value)"><div class="mm-delta-line" style="color:${subsColor};">${subsArrow} Currently ${fmt(currentSubs)} · ${subsPct.toFixed(0)}% there</div><div class="mm-track"><div class="mm-fill subs" style="width:${Math.max(subsPct,3)}%;"></div></div></div>
+      <div class="mm-stat"><div class="lbl">⏱ Hours Target</div><input type="number" class="mm-input-val" value="${t.hours}" onchange="updateQuarterTarget(${year},${q},${i},'hours',this.value)"><div class="mm-delta-line" style="color:${hoursColor};">${hoursArrow} Currently ${fmt(currentHours)} · ${hoursPct.toFixed(0)}% there</div><div class="mm-track"><div class="mm-fill hours" style="width:${Math.max(hoursPct,3)}%;"></div></div></div>
+    </div></div>`;
+  });
+  html += `</div></div>`;
+  return html;
+}
+
+// ================= PERFORMANCE SUMMARY =================
+const METRIC_TIPS = {
+  views: { improve:'Try tighter titles/thumbnails on your next 2-3 uploads.', positive:'Whatever you changed recently is working — repeat the format.', sustain:'Views are flat — a fresh series could restart growth.' },
+  engagedViews: { improve:'People click but bounce fast — check your opening 15 seconds.', positive:'Strong engaged view growth — your hooks are working.', sustain:'Steady engagement — safe to experiment with a new intro.' },
+  watchTimeHours: { improve:'Your highest-leverage metric for monetization — focus here.', positive:'Rising watch time is your strongest positive signal — keep the format driving it.', sustain:'Watch time is stable — try extending your most-retained segment type.' },
+  subscribers: { improve:'Add a clear subscribe CTA tied to a specific reason.', positive:'Conversion is working — your CTA placement is landing.', sustain:'Steady sub growth — test moving your CTA earlier.' },
+  totalSubscribers: { improve:'Growth has slowed — revisit what worked in your best period.', positive:'Compounding growth — you\u2019re past the hardest part.', sustain:'Stable base — good time to test community posts.' },
+  avgViewDurationSec: { improve:'People leave early — tighten your intro.', positive:'People are watching longer — your pacing change is working.', sustain:'Duration is consistent — try trimming dead air.' },
+  engagementRate: { improve:'Low likes-to-views ratio — try an on-screen "like if..." prompt.', positive:'High engagement — your audience is actively responding.', sustain:'Engagement is steady — try asking viewers a direct question.' },
+};
+function computePerformanceSummary() {
+  const grades = [...ALL_GRADE_DEFS, {key:'engagedViews',label:'Engaged Views',icon:'📡',type:'count'}].map(d => ({ ...d, ...computeMetricGrade(d.key, d.type) })).filter(g => !g.insufficient);
+  return {
+    positives: grades.filter(g=>g.letter==='A'||g.letter==='B').sort((a,b)=>b.combined-a.combined).slice(0,5),
+    improve: grades.filter(g=>g.letter==='D'||g.letter==='F').sort((a,b)=>a.combined-b.combined).slice(0,5),
+    sustain: grades.filter(g=>g.letter==='C').sort((a,b)=>Math.abs(a.combined)-Math.abs(b.combined)).slice(0,5),
+    hasAny: grades.length>0,
+  };
+}
+function summaryItemHtml(g, rank, kind) {
+  const tip = METRIC_TIPS[g.key]?.[kind] || '';
+  return `<div class="summary-item"><div class="summary-rank" style="color:${gradeColor(g.letter)};">#${rank}</div><div class="summary-body"><b>${g.icon} ${g.label} <span style="color:${gradeColor(g.letter)};">(${g.letter})</span></b><div class="tip">${tip}</div></div></div>`;
+}
+function renderPerformanceSummary() {
+  if(!DERIVED_METRICS_APPROVED)return '<div class="card">Custom performance scoring and recommendations pending policy approval.</div>';
+  const s = computePerformanceSummary();
+  if (!s.hasAny) return `<div class="card" style="color:#888; font-size:13px;">Add at least 2 snapshots to generate a performance summary.</div>`;
+  function col(cls,title,list,kind,empty) {
+    let html = `<div class="summary-col ${cls}"><h4>${title}</h4>`;
+    if (!list.length) html += `<div class="summary-empty">${empty}</div>`;
+    else list.forEach((g,i)=>html+=summaryItemHtml(g,i+1,kind));
+    return html+'</div>';
+  }
+  return `<div class="summary-grid">
+    ${col('positives','✅ Top Positives', s.positives, 'positive', 'Nothing graded A/B yet — keep tracking.')}
+    ${col('sustain','➖ Sustainments (Keep Steady)', s.sustain, 'sustain', 'Nothing sitting at a steady average right now.')}
+    ${col('improve','⚠️ Needs Improvement', s.improve, 'improve', 'Nothing graded D/F right now — solid across the board.')}
+  </div>`;
+}
+
+// ================= MAIN RENDER =================
+function render() {
+  if (state.channelInfo) {
+    document.getElementById('logoContainer').innerHTML = H78G05.safeThumbnail(state.channelInfo.thumbnail) ? `<img src="${H78G05.escapeHTML(H78G05.safeThumbnail(state.channelInfo.thumbnail))}">` : '▶';
+    document.getElementById('channelNameLabel').textContent = state.channelInfo.title;
+    document.getElementById('pullCount').textContent = `${state.pulls.length} snapshot${state.pulls.length!==1?'s':''} · connected to YouTube API`;
+  }
+  document.getElementById('versionBadge').textContent = APP_VERSION;
+  document.getElementById('versionTooltip').innerHTML = `${H78G05.escapeHTML(state.channelInfo?.title || 'HANGAR 78')} Analytics Tracker<br>Version ${APP_VERSION} · Live API<br>Development briefing`;
+
+  const actions = document.getElementById('headerActions');
+  actions.innerHTML = '';
+  if (state.isSignedIn) {
+    actions.innerHTML += `<button class="btn" onclick="exportBackup()">⬇ Backup</button>`;
+    actions.innerHTML += `<button class="btn" onclick="document.getElementById('restoreInput').click()">⬆ Restore</button>`;
+    actions.innerHTML += `<input type="file" id="restoreInput" accept=".json" style="display:none" onchange="this.files[0] && importBackupFile(this.files[0])">`;
+    actions.innerHTML += `<button class="btn danger" onclick="openClearModal()">🗑 Reset</button>`;
+    actions.innerHTML += `<button class="btn danger" onclick="deleteDevelopmentData()">Delete G.05 Local Data</button>`;
+    actions.innerHTML += `<button class="btn" onclick="handleSignOut()">Sign Out</button>`;
+  }
+  if (!state.isSignedIn) return;
+
+  const dash = document.getElementById('dashboardArea');
+
+  function safeRender(label, fn) {
+    try { fn(); }
+    catch(e) {
+      console.error(`[render error in ${label}]`, e);
+      if (dash) dash.innerHTML += `<div class="card" style="border-color:#ef4444;"><div style="color:#ef4444; font-size:12px;">⚠️ A section (${label}) failed to render: ${H78G05.escapeHTML(e.message)}. Other sections below should still work — screenshot this for troubleshooting.</div></div>`;
+    }
+  }
+
+  safeRender('Lifetime Area', renderLifetimeArea);
+  safeRender('Competitor Comparison', renderCompetitorComparison);
+
+  if (!state.pulls.length) { dash.innerHTML = `<div class="empty">No snapshots yet — use the panel above to fetch your first one.</div>`; return; }
+
+  const latest = state.pulls[state.pulls.length-1];
+  const prior=state.pulls[state.pulls.length-2];
+  const prev=H78G05.comparable(prior,latest)?prior:undefined;
+
+  try {
+    function kpi(label, val, prevVal, suffix, formatFn, disabled) {
+      const d = DERIVED_METRICS_APPROVED?fmtDelta(val,prevVal):null;
+      let deltaHtml = '';
+      if (d !== null) { const cls = d>0?'up':d<0?'down':'flat'; const arrow = d>0?'▲':d<0?'▼':'–'; deltaHtml = `<div class="delta ${cls}">${arrow} ${d>0?'+':''}${formatFn?formatFn(Math.abs(d)):fmt(d)+(suffix||'')} vs last</div>`; }
+      const displayVal = disabled ? 'N/A' : (val==null ? '—' : (formatFn ? formatFn(val) : fmt(val)+(suffix||'')));
+      return `<div class="kpi ${disabled?'disabled-metric':''}"><div class="lbl">${label}: &nbsp;</div><div class="val">${displayVal}</div>${disabled?'':deltaHtml}</div>`;
+    }
+
+    let html = `<div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.03em;margin-bottom:8px;">Latest snapshot — ${H78G05.escapeHTML(latest.label)} · observed through ${H78G05.freshness(latest.dailySeries.points,latest.range.end).observedThrough||'unknown'} (${H78G05.freshness(latest.dailySeries.points,latest.range.end).status})</div>
+    <div class="kpi-grid">
+      ${kpi('Views', latest.totals?.views, prev?.totals?.views)}
+      ${kpi('Engaged Views', latest.totals?.engagedViews, prev?.totals?.engagedViews)}
+      ${kpi('Watch Time (hrs)', latest.totals?.watchTimeHours, prev?.totals?.watchTimeHours)}
+      ${kpi('Net Subscribers', latest.totals?.subscribers, prev?.totals?.subscribers)}
+      ${kpi('Total Subscribers', latest.totals?.totalSubscribers, prev?.totals?.totalSubscribers)}
+      ${kpi('Avg View Duration', latest.totals?.avgViewDurationSec, prev?.totals?.avgViewDurationSec, '', formatSeconds)}
+      ${kpi('Engagement Rate', latest.totals?.engagementRate, prev?.totals?.engagementRate, '%')}
+      ${kpi('Avg CTR', null, null, '%', null, true)}
+      ${kpi('Retention', null, null, '%', null, true)}
+    </div>
+    <div class="not-available" style="margin-top:10px;">ℹ️ CTR and retention show N/A — these reports are not implemented here.</div>`;
+
+    try { html += `<div style="margin-top:16px;">${renderEngagedViewsSpotlight()}</div>`; } catch(e) { console.error('[EngagedViewsSpotlight]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Engaged Views section failed: ${H78G05.escapeHTML(e.message)}</div></div>`; }
+    try { html += `<div class="card" style="margin-top:16px;"><div class="sectiontitle">Views by Content Type — ${H78G05.escapeHTML(latest.label)} · channel-wide reported rows; other/unknown types may be omitted</div>${renderContentSplit(latest.totals, latest.liveTotals, latest.shortTotals,latest.uploadTotals)}</div>`; } catch(e) { console.error('[ContentSplit]', e); }
+    try { html += `<div style="margin-top:20px;">${renderGrades()}</div>`; } catch(e) { console.error('[Grades]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Performance Grades failed: ${H78G05.escapeHTML(e.message)}</div></div>`; }
+
+    try {
+      const trendData = state.pulls.map(p => ({ label:p.label, views:p.totals?.views??null, engagedViews:p.totals?.engagedViews??null, subscribers:p.totals?.subscribers??null }));
+      if (trendData.length >= 2) {
+        html += `<div class="card" style="margin-top:16px;"><div class="sectiontitle">Views & Subscribers over time</div>${svgLineChart(trendData)}
+          <div class="legend"><span><span class="dot" style="background:#ff0000;"></span>Views</span><span><span class="dot" style="background:#3ea6ff;"></span>Engaged Views</span><span><span class="dot" style="background:#2ba640;"></span>Subscribers (dashed)</span></div>
+        </div>`;
+      }
+    } catch(e) { console.error('[TrendChart]', e); }
+
+    try {
+      const videoMap = Object.create(null);
+      state.pulls.forEach(p => (p.videos||[]).forEach(v => {
+        const key=v.id+'|'+v.contentType;
+        if(!videoMap[key])videoMap[key]={id:v.id,title:v.title,isLive:v.isLive,history:[]};
+        videoMap[key].history.push({label:p.label,views:v.views});videoMap[key].title=v.title;videoMap[key].isLive=v.isLive;
+      }));
+      const tracked = Object.values(videoMap).sort((a,b) => (b.history[b.history.length-1].views||0)-(a.history[a.history.length-1].views||0)).slice(0,15);
+      if (tracked.length) {
+        let rows = tracked.map(v => {
+          const h = v.history, last=h[h.length-1].views, first=h[0].views;
+          let trend = '<span style="color:#555;">comparison not evaluated</span>';
+          if (DERIVED_METRICS_APPROVED&&h.length>=2&&last!=null&&first!=null) trend = last>first ? '<span style="color:#4caf50;">▲ improving</span>' : last<first ? '<span style="color:#ff5252;">▼ declining</span>' : '<span style="color:#888;">– flat</span>';
+          return `<tr><td>${v.isLive?'🔴 ':''}${H78G05.escapeHTML(v.title)}</td><td class="r">${fmt(last)}</td><td class="r">${trend}</td></tr>`;
+        }).join('');
+        html += `<div class="card" style="margin-top:16px;"><div class="sectiontitle">Video-level tracker (top 15 by views)</div><table><thead><tr><th>Video</th><th class="r">Latest Views</th><th class="r">Trend</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      }
+    } catch(e) { console.error('[VideoTracker]', e); }
+
+    try {
+      let histRows = [...state.pulls].reverse().map(p => `<div class="hist-row"><div><strong>${H78G05.escapeHTML(p.label)}</strong><span class="meta">${fmt(p.totals?.views)} views · ${fmt(p.totals?.subscribers)} net subs${p.totals?.totalSubscribers!=null?' · '+fmt(p.totals.totalSubscribers)+' total subs':''}</span></div><button onclick="deletePull('${p.id}')">🗑</button></div>`).join('');
+      html += `<div class="card" style="margin-top:16px;"><div class="sectiontitle">📝 Channel Performance Summary</div>${renderPerformanceSummary()}</div>`;
+      html += `<div class="card" style="margin-top:16px;"><div class="sectiontitle">Snapshot history</div>${histRows}</div>`;
+    } catch(e) { console.error('[PerformanceSummary/History]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Performance Summary or History failed: ${H78G05.escapeHTML(e.message)}</div></div>`; }
+
+    dash.innerHTML = html;
+  } catch(e) {
+    console.error('[Main dashboard render failed]', e);
+    dash.innerHTML = `<div class="card" style="border-color:#ef4444;"><div style="color:#ef4444; font-size:13px;">⚠️ Dashboard failed to render: ${H78G05.escapeHTML(e.message)}<br><br>Please screenshot this and the browser console for troubleshooting.</div></div>`;
+  }
+}
+</script>
+<script src="briefing.js"></script>
+<script src="posts-csv.js"></script>
+<script src="posts.js"></script>
+<script src="evidence.js"></script>
+<script src="kpi.js"></script>
+<script src="kpi-ui.js"></script>
+<script src="briefing-ui.js"></script>
+</body>
+</html>
