@@ -68,6 +68,26 @@ const H78Coverage = (() => {
     metrics:"views,engagedViews,estimatedMinutesWatched,likes"+(withSubs?",subscribersGained,subscribersLost":""),
     ...(daily?{sort:"day,creatorContentType",maxResults:200}:{})
   });
+  function formatProbeRequest(s,e,metric){
+    if(!["views","engagedViews","estimatedMinutesWatched"].includes(metric))throw Error("Invalid format metric");
+    return {...range(s,e),dimensions:"creatorContentType",metrics:metric};
+  }
+  function formatIssue(err){
+    const code=Number(err?.result?.error?.code??err?.status??err?.code);
+    if(code===400)return "Unsupported report (400)";
+    if(code===401)return "Sign-in expired (401)";
+    if(code===403)return "YouTube denied access (403)";
+    if(code===429)return "Rate limited (429)";
+    if(code>=500&&code<600)return "YouTube temporarily unavailable ("+code+")";
+    return "Report request failed or timed out";
+  }
+  function formatReportStatus(report, readings){
+    const h=report?.columnHeaders?.map(x=>x?.name)||[];
+    if(!Array.isArray(report?.rows)||!report.rows.length)return "No rows returned";
+    if(!h.includes("creatorContentType"))return "Format column not returned";
+    if(!Object.keys(readings).length)return "No recognized or unambiguous format rows";
+    return Object.keys(readings).length+" recognized format rows";
+  }
   function formatPeriod(report){
     const h=report?.columnHeaders?.map(x=>x?.name)||[], t=h.indexOf("creatorContentType");
     if(t<0||new Set(h).size!==h.length)return {};
@@ -87,6 +107,6 @@ const H78Coverage = (() => {
     if(typeof video!=="string"||!/^[-_A-Za-z0-9]{11}$/.test(video))throw Error("Invalid video ID");
     return {...range(s,e),dimensions:"elapsedVideoTimeRatio",metrics:"audienceWatchRatio,relativeRetentionPerformance",filters:"video=="+video};
   }
-  return {token,tidy,coverage,formatRequest,formatPeriod,countryRequests,selectorRequest,retentionRequest};
+  return {token,tidy,coverage,formatRequest,formatProbeRequest,formatIssue,formatReportStatus,formatPeriod,countryRequests,selectorRequest,retentionRequest};
 })();
 if(typeof module!=="undefined")module.exports=H78Coverage;

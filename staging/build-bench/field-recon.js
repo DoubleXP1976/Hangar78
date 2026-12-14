@@ -170,10 +170,17 @@ const FieldRecon = (() => {
           catch{reads.push({c,reader:null});}
         }
         if(!active())return;
-        table(out,["Channel","Subscribers","Newest sampled replay","Replay title","What to study"],reads.map(({c,reader})=>{
+        const grid=add(out,"div");grid.className="competitor-leaders-grid";
+        for(const {c,reader} of reads){
+          const card=add(grid,"article");card.className="competitor-leader";
+          add(card,"p",c.id===connected?"HANGAR 78 / BASELINE":"GUNPLA REFERENCE").className="bench-kicker";
+          add(card,"h4",reader?.title||c.label);
+          add(card,"p",fmt(reader?.subscribers,0)+" subscribers");
           const footage=reader?.rows?.filter(x=>x.kind==="Live replay"&&x.views!=null).sort((a,b)=>a.ageDays-b.ageDays)[0];
-          return [reader?.title||c.label,fmt(reader?.subscribers,0),footage?fmt(footage.views,0)+" views · "+fmt(footage.ageDays,1)+" days old":"Not available",footage?.title||"No sampled replay",c.lens||"Your baseline"];
-        }));
+          if(footage){const link=add(card,"a",footage.title||"Watch sampled replay");link.href="https://www.youtube.com/watch?v="+encodeURIComponent(footage.id);link.target="_blank";link.rel="noopener noreferrer";add(card,"p",fmt(footage.views,0)+" views · "+fmt(footage.ageDays,1)+" days old");}
+          else add(card,"p","No sampled replay");
+          if(c.lens)add(card,"p",c.lens).className="bench-coverage";
+        }
         add(out,"p","Videos aged 7–27 days at this pull; shown views are lifetime public counts as of this pull, not a reconstructed first-week total. These individual samples are not matched rankings. Last 50 uploads sampled per channel. Competitor private CTR, retention, watch hours and viewer countries aren't available here.");
         const go=add(out,"button","Find channels closer to my size");
         go.type="button";go.className="btn h78-compare-btn";
@@ -219,9 +226,10 @@ const FieldRecon = (() => {
   function mount(panel,benchOnly=false){
     if(!panel||panel.hidden||panel.querySelector(".field-recon"))return;
     const p=add(panel,"section");p.id=benchOnly?"fieldReconCompetitor":"fieldRecon";p.className="card field-recon";
+    if(benchOnly)add(p,"p","FILE 06-B / GUNPLA PEER SCAN").className="bench-kicker";
     add(p,"h2",benchOnly?"Leaders & similar-size creators":"Field Recon");
-    add(p,"p",benchOnly?"Compare your public metrics with curated niche references, or discover similar-size channels.":"Featured content, viewer markets, and comparable channels.");
-    for(const [kind,label] of (benchOnly?tags.filter(x=>x[0]==="bench"):tags)){
+    add(p,"p",benchOnly?"Compare your public metrics with curated niche references, or discover similar-size channels.":"Featured content and viewer markets.");
+    for(const [kind,label] of (tags.filter(x=>benchOnly?x[0]==="bench":x[0]!=="bench"))){
       const b=add(p,"button",kind==="content"&&view==="daily"?"Video of the Day":label);b.type="button";b.className="btn";b.addEventListener("click",()=>openSection(kind,p));
     }
     const out=add(p,"div");out.className="recon-result";out.setAttribute("aria-live","polite");

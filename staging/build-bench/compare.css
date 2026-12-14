@@ -21,3 +21,25 @@
 .h78-lead{display:inline-block;margin-top:5px;color:#1b1209;background:#f3a85f;border-radius:4px;padding:2px 6px;font-weight:700;font-size:.78rem}
 .h78-compare-note{color:#d9cfc4;font-size:.9rem;margin:10px 0 0}
 .h78-grade-note{padding:.6rem .8rem;border-left:3px solid #eeac65;background:#272329;font-size:.9rem}
+
+/* File 06: share the blueprint plates and accents used by the rest of Build Bench. */
+#statsCompetitor{padding:0;display:grid;gap:.9rem;border:0;background:none;border-radius:0}
+#statsCompetitor .competitor-manual,#statsCompetitor #fieldReconCompetitor{padding:clamp(.8rem,2vw,1.12rem);border:1px solid #4a6788;border-top:3px solid #83e1db;background:linear-gradient(150deg,#203750,#171f34);border-radius:6px;min-width:0}
+#statsCompetitor h2{margin:.2rem 0 .45rem;line-height:1.2}
+#statsCompetitor h3,#statsCompetitor h4{color:#edf7ff}
+#statsCompetitor .compare-search-row{display:flex;gap:.45rem;margin:.8rem 0}
+#statsCompetitor .compare-search-row input{flex:1 1 14rem;max-width:32rem;min-height:42px;min-width:0;background:#131f33;border:1px solid #6587a3;color:#edf7ff;border-radius:6px}
+#statsCompetitor #compareResetBtn{background:#22364a;color:#d9f6ff;border-color:#86b7cd}
+#statsCompetitor .compare-col,.competitor-leader,#statsCompetitor .h78-match,#statsCompetitor .h78-peer-list li,#statsCompetitor .h78-pair-side{background:#16243a;border:1px solid #476584;border-radius:6px;color:#edf7ff}
+#statsCompetitor .compare-col.mine,#statsCompetitor .h78-pair-side[data-lead=true]{background:#263040;border-color:#c28e58}
+#statsCompetitor .compare-col.theirs{border-color:#689fb7}
+#statsCompetitor .compare-stat-row{gap:.6rem;align-items:flex-start}
+#statsCompetitor .h78-grade-note{background:#242f41}
+#statsCompetitor .h78-match p{color:#c2d3e1}
+.competitor-leaders-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:.65rem;margin:.8rem 0}
+.competitor-leader{padding:.68rem;min-width:0;overflow-wrap:anywhere}
+.competitor-leader h4{margin:.35rem 0}
+.competitor-leader p{margin:.25rem 0}
+.competitor-leader a{color:#b9efff;font-weight:650}
+@media(max-width:640px){#statsCompetitor .compare-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){#statsCompetitor .h78-pair-row{grid-template-columns:minmax(0,1fr)}}
