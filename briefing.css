@@ -1,0 +1,15 @@
+body{background:#171b1e;color:#e4e8e8;font:16px/1.5 system-ui,sans-serif}
+.header{background:#202529;position:static}.brand .logo{background:#d29062;color:#181b1c;border-radius:3px}.version-badge{background:#2c3438;color:#bac5ca}.info-btn{display:none}
+.container{max-width:1040px;margin:auto;padding:clamp(14px,3vw,36px);overflow:visible}
+#briefNav{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:16px;border-bottom:1px solid #465054}
+button,#earn input{font:inherit}#briefNav button,#briefPanel button,#earn button{background:#2b3236;color:#e5e9ea;border:1px solid #536066;border-radius:4px;padding:8px 14px;cursor:pointer}
+#briefNav [aria-pressed=true]{color:#ffd3ae;border-color:#cb956b} :focus-visible{outline:3px solid #8ad9e2;outline-offset:2px}
+#source,.asof{color:#9acbd0}#source{font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;margin-top:16px}
+h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.05;margin:8px 0 16px}h2{font-size:1.2rem} #briefPanel p{max-width:72ch} .reading strong{font-size:2.7rem;color:#f1bb91}
+.formats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:24px 0}.formats section,#earn{background:#22292d;border-top:2px solid #64777c;padding:14px 18px}.formats h3,.formats p{margin:3px 0}.formats p,small{color:#b4c2c7}.formats b{font-size:1.65rem}#earnHistory{white-space:pre-line}
+#earn label{display:inline-grid;gap:4px;margin:6px}#earn input{max-width:180px}#earn a,a{color:#a6dbe4}
+.signin-card{padding:14px;margin:20px 0;background:#22292d}.header>*{min-width:0}.header .title-row{flex-wrap:wrap}#details,#dashboardArea,.card{min-width:0;max-width:100%}#dashboardArea .card,.lifetime-card{overflow:auto}.fetch-options,.fetch-cta-row,.custom-range-row{flex-wrap:wrap}
+body:has(#appContent[style*="flex;"]:not([style*="none"])) #detailHint{display:none}
+@media(max-width:600px){.header,.container{padding:12px}.header{position:static}.fetch-options{display:grid;grid-template-columns:1fr 1fr}.container input{max-width:100%}.title-row{gap:4px}#briefNav button{font-size:.88rem}.formats{gap:6px}.formats section{padding:8px 12px}.fetch-cta-row>*{min-width:0}}
+figure{margin:18px 0}figure svg{fill:#72a6ad;max-width:100%}figcaption{font-size:.8rem;color:#acbabe}
+.fetch-opt{color:inherit}.fetch-opt span{display:block}

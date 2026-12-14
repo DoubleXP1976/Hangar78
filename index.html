@@ -3,11 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-dev.03-r2</title>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="https://apis.google.com/js/api.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<title>HANGAR 78 Analytics Tracker — G.05-briefing.1</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -203,33 +199,45 @@
   .compare-grade-row:last-child { border-bottom:none; }
   .compare-mini-grade { font-weight:800; font-size:16px; width:26px; text-align:center; }
 </style>
+<link rel="stylesheet" href="briefing.css">
 </head>
 <body>
 
 <div class="header">
   <div class="brand">
-    <div class="logo" id="logoContainer">▶</div>
+    <div class="logo" id="logoContainer">78</div>
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.04</span>
-        <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Version G.04 · Live API<br>Deployed via GitHub Pages</div></div>
+        <span class="version-badge" id="versionBadge">G.05-briefing.1</span>
+        <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Version G.04 · Live API<br>Development briefing</div></div>
       </div>
-      <div class="sub" id="pullCount">Not signed in</div>
+      <div class="sub" id="pullCount">Channel briefing</div>
     </div>
   </div>
   <div id="headerActions" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
 </div>
 
 <div class="container" id="mainContainer">
+  <nav id="briefNav" aria-label="Briefing views">
+    <button data-view="daily" onclick="changeView('daily')">Daily Pulse</button>
+    <button data-view="weekly" onclick="changeView('weekly')">Weekly Debrief</button>
+    <button data-view="earn" onclick="changeView('earn')">Earn</button>
+    <button data-view="details" onclick="changeView('details')">Snapshots &amp; traffic</button>
+  </nav>
+  <div id="source"></div><main id="briefPanel"></main>
+  <section id="earn" hidden><form id="earnForm" hidden><h2>Record Studio Earn totals</h2>
+  <label>As of <input type="date" name="date" required></label>
+  <label>Qualified watch hours <input type="number" name="hours" min="0" step="any" required></label>
+  <label>Qualified Shorts views <input type="number" name="shorts" min="0" required></label>
+  <label>Subscribers <input type="number" name="subs" min="0" required></label>
+  <button>Save dated entry</button></form><p id="earnHistory"></p></section>
   <div class="card signin-card" id="signinCard">
-    <h2>🚀 Connect Your YouTube Channel</h2>
-    <p>This version pulls data live from the YouTube Analytics API — no CSV exports needed. Sign in with the Google account that owns your HANGAR 78 channel to get started.</p>
-    <button class="btn google" id="signInBtn" onclick="handleSignIn()" disabled>Loading Google Sign-In…</button>
+    <button class="btn google" id="signInBtn" onclick="prepareGoogle()">Connect read-only channel</button>
     <div id="signinStatus" class="status" style="justify-content:center;"></div>
   </div>
 
-  <div id="appContent" style="display:none; flex-direction:column; gap:20px;">
+  <div id="details" hidden><p id="detailHint">Connect your channel to use date filters, traffic details, snapshots and backups.</p><div id="appContent" style="display:none; flex-direction:column; gap:20px;">
     <div class="card lifetime-card">
       <div class="sectiontitle" style="display:flex;align-items:center;gap:6px;justify-content:space-between;">
         <span>🏆 Lifetime / All-Time Baseline</span>
@@ -243,18 +251,18 @@
     <div class="card fetch-panel">
       <div class="sectiontitle">⬆ Pull a New Snapshot</div>
       <div class="fetch-options">
-        <div class="fetch-opt active" data-mode="28d" onclick="selectFetchMode('28d')">
-          <div class="fo-title">Last 28 Days</div><div class="fo-sub">Quick pull</div>
-        </div>
-        <div class="fetch-opt" data-mode="custom" onclick="selectFetchMode('custom')">
-          <div class="fo-title">Custom Range</div><div class="fo-sub">Pick dates</div>
-        </div>
-        <div class="fetch-opt" data-mode="365d" onclick="selectFetchMode('365d')">
-          <div class="fo-title">Trailing 365 Days</div><div class="fo-sub">Monetization window</div>
-        </div>
-        <div class="fetch-opt" data-mode="lifetime" onclick="selectFetchMode('lifetime')">
-          <div class="fo-title">Full Lifetime</div><div class="fo-sub">Channel start → today</div>
-        </div>
+        <button class="fetch-opt active" data-mode="28d" onclick="selectFetchMode('28d')">
+          <span class="fo-title">Last 28 Days</span><span class="fo-sub">Quick pull</span>
+        </button>
+        <button class="fetch-opt" data-mode="custom" onclick="selectFetchMode('custom')">
+          <span class="fo-title">Custom Range</span><span class="fo-sub">Pick dates</span>
+        </button>
+        <button class="fetch-opt" data-mode="365d" onclick="selectFetchMode('365d')">
+          <span class="fo-title">Trailing 365 Days</span><span class="fo-sub">Monetization window</span>
+        </button>
+        <button class="fetch-opt" data-mode="lifetime" onclick="selectFetchMode('lifetime')">
+          <span class="fo-title">Full Lifetime</span><span class="fo-sub">Channel start → today</span>
+        </button>
       </div>
       <div class="custom-range-row" id="customRangeRow" style="display:none;">
         <input type="date" id="customStartDate">
@@ -287,7 +295,7 @@
   </div>
 </div>
 
-<div class="modal-bg" id="clearModal">
+</div><div class="modal-bg" id="clearModal">
   <div class="modal">
     <div style="font-weight:600; margin-bottom:8px;">Clear all tracked data?</div>
     <div style="font-size:13px; color:#999;">This removes every saved snapshot from this browser. Consider clicking Backup first. This can't be undone.</div>
@@ -301,7 +309,7 @@
 <script src="./g05-analytics.js"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-dev.03-r2";
+const APP_VERSION = "G.05-briefing.1";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -358,10 +366,30 @@ function deleteDevelopmentData(){
 // ================= INIT =================
 window.onload = function() {
   document.title = `HANGAR 78 Analytics Tracker — ${APP_VERSION}`;
-  initGis();
-  initGapi();
-  loadWorldMapPaths();
+  render();
 };
+
+function bounded(promise, ms=15000){
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Request timed out")),ms);})]).finally(()=>clearTimeout(timer));
+}
+async function prepareGoogle(){
+  const btn=document.getElementById("signInBtn");
+  btn.disabled=true;btn.textContent="Connecting…";
+  try{
+    await Promise.all([["https://accounts.google.com/gsi/client",()=>window.google?.accounts?.oauth2],["https://apis.google.com/js/api.js",()=>window.gapi]].map(async ([src,ready])=>{
+      if(ready())return;
+      const script=document.createElement("script");
+      try{await bounded(new Promise((ok,fail)=>{script.onload=ok;script.onerror=fail;script.src=src;document.head.append(script);}),8000);}finally{script.remove();}
+      if(!ready())throw Error();
+    }));
+    initGis();
+    await bounded(new Promise(ok=>gapi.load("client",ok)),8000);
+    await bounded(gapi.client.init({}).then(()=>Promise.all(DISCOVERY_DOCS.map(d=>gapi.client.load(d)))));
+    state.gapiLoaded=true;updateSignInButton();btn.onclick=handleSignIn;setSigninStatus(null,"");
+  }catch{btn.textContent="Retry Google connection";setSigninStatus("err","Google sign-in could not load. Check browser or network restrictions, then retry.");}
+  finally{btn.disabled=false;}
+}
 
 let worldMapPathsCache = null;
 async function loadWorldMapPaths() {
@@ -385,11 +413,9 @@ async function loadWorldMapPaths() {
 }
 
 function initGis() {
-  const check = setInterval(() => {
-    if (window.google && window.google.accounts) {
-      clearInterval(check);
       state.tokenClient = google.accounts.oauth2.initTokenClient({
         client_id: CLIENT_ID, scope: SCOPES,
+        error_callback:()=>{state.signInPending=false;setSigninStatus("err","Sign-in closed or blocked. Try again.");},
         callback: (resp) => {
           if (resp.error) { state.signInPending=false;setSigninStatus('err','Sign-in failed: '+resp.error);return; }
           if(!state.signInPending)return;
@@ -404,24 +430,6 @@ function initGis() {
       });
       state.gisLoaded = true;
       updateSignInButton();
-    }
-  }, 100);
-}
-
-function initGapi() {
-  const check = setInterval(() => {
-    if (window.gapi) {
-      clearInterval(check);
-      gapi.load('client', async () => {
-        try {
-          await gapi.client.init({});
-          await Promise.all(DISCOVERY_DOCS.map(d => gapi.client.load(d)));
-          state.gapiLoaded = true;
-          updateSignInButton();
-        } catch(e) { setSigninStatus('err', 'Failed to load Google API client: ' + e.message); }
-      });
-    }
-  }, 100);
 }
 
 function updateSignInButton() {
@@ -439,6 +447,7 @@ function handleSignOut(revoke=true) {
   if(revoke&&state.accessToken)google.accounts.oauth2.revoke(state.accessToken,()=>{});
   state.accessToken = null; state.isSignedIn = false; state.channelInfo = null;
   gapi.client.setToken(null);
+  if(typeof resetBrief==="function")resetBrief();
   state.pulls=[]; state.lifetime=null; state.recent28=null; state.quarterPlans={};state.competitorResult=null;state.selectedQuarter=null;
   for(const id of ['dashboardArea','lifetimeArea','lifetimeExtras','compareResults','fetchStatus','compareStatus']){const el=document.getElementById(id);if(el){el.innerHTML='';el.textContent='';}}
   document.getElementById('signinCard').style.display = 'block';
@@ -457,7 +466,7 @@ async function onSignedIn(epoch) {
     document.getElementById('appContent').style.display = 'flex';
     setSigninStatus(null, '');
     render();
-    if (!state.lifetime) refreshLifetime();
+    changeView("daily");loadBrief();
   } catch(e) {if(sessionActive(epoch)){handleSignOut(false);setSigninStatus('err','Could not verify channel identity; sign in again.');}}
 }
 function setSigninStatus(type, msg) {
@@ -469,7 +478,7 @@ function setSigninStatus(type, msg) {
 // ================= API WRAPPERS =================
 async function apiCallWithRetry(fn,retriesLeft=3,epoch=state.sessionEpoch){
  requireSession(epoch);
- try{const result=await fn();requireSession(epoch);return result;}
+ try{const result=await bounded(fn());requireSession(epoch);return result;}
  catch(e){
   if(!sessionActive(epoch))throw Error('Channel session changed; discard response');
   if(e?.status===401||e?.result?.error?.code===401){handleSignOut(false);setSigninStatus('err','Session expired. Sign in again.');throw Error('Session expired');}
@@ -647,7 +656,7 @@ async function fetchTopVideosWithSplit(start,end) {
     views:r.views??null,engagedViews:r.engagedViews??null,watchTime:r.estimatedMinutesWatched==null?null:r.estimatedMinutesWatched/60,likes:r.likes??null,subs:r.subscribersGained??null,ctr:null,thumb:null
   }))};
 }
-async function fetchContentTypes(start,end) {
+async function fetchContentTypes(start,end,raw=false) {
   // Separate channel-wide report, not sums of the ranked top-video sample.
   start=start<'2019-01-01'?'2019-01-01':start;
   if(start>end)return {};
@@ -657,7 +666,7 @@ async function fetchContentTypes(start,end) {
     requireSession(epoch,id);
     const page=rowsToObjects(rep);
     for(const row of page){const key=row.day+'|'+row.creatorContentType;if(seen.has(key))throw Error('Duplicate content report row');seen.add(key);rows.push(row);}
-    if(page.length<200) return H78G05.classifyRows(rows);
+    if(page.length<200) return raw?rows:H78G05.classifyRows(rows);
   }
   throw Error('Content report page limit reached; incomplete data omitted');
 }
@@ -984,7 +993,7 @@ function importBackupFile(file){
  r.onload=e=>{
   try{requireSession(epoch,id);const next=H78G05.sanitizeBackup(JSON.parse(e.target.result),id);
    if(!confirm('Replace G.05 local records for this channel?'))return;
-   saveBundle({...state,...next});Object.assign(state,next);setFetchStatus('ok','Restored '+next.pulls.length+' snapshot(s).');render();
+   saveBundle({...state,...next});Object.assign(state,next);setFetchStatus('ok','Restored '+next.pulls.length+' snapshot(s).');render();if(typeof drawBrief==='function')drawBrief();
   }catch(err){if(sessionActive(epoch,id))setFetchStatus('err','Restore rejected: '+err.message);}
   finally{if(sessionActive(epoch,id))state.busy=false;}
  };
@@ -1445,7 +1454,7 @@ function render() {
     document.getElementById('pullCount').textContent = `${state.pulls.length} snapshot${state.pulls.length!==1?'s':''} · connected to YouTube API`;
   }
   document.getElementById('versionBadge').textContent = APP_VERSION;
-  document.getElementById('versionTooltip').innerHTML = `${H78G05.escapeHTML(state.channelInfo?.title || 'HANGAR 78')} Analytics Tracker<br>Version ${APP_VERSION} · Live API<br>Deployed via GitHub Pages`;
+  document.getElementById('versionTooltip').innerHTML = `${H78G05.escapeHTML(state.channelInfo?.title || 'HANGAR 78')} Analytics Tracker<br>Version ${APP_VERSION} · Live API<br>Development briefing`;
 
   const actions = document.getElementById('headerActions');
   actions.innerHTML = '';
@@ -1502,7 +1511,6 @@ function render() {
     <div class="not-available" style="margin-top:10px;">ℹ️ CTR and retention show N/A — these reports are not implemented here.</div>`;
 
     try { html += `<div style="margin-top:16px;">${renderEngagedViewsSpotlight()}</div>`; } catch(e) { console.error('[EngagedViewsSpotlight]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Engaged Views section failed: ${H78G05.escapeHTML(e.message)}</div></div>`; }
-    try { html += `<div style="margin-top:16px;">${renderMilestoneTracker()}</div>`; } catch(e) { console.error('[MilestoneTracker]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Milestone Tracker failed: ${H78G05.escapeHTML(e.message)}</div></div>`; }
     try { html += `<div class="card" style="margin-top:16px;"><div class="sectiontitle">Views by Content Type — ${H78G05.escapeHTML(latest.label)} · channel-wide reported rows; other/unknown types may be omitted</div>${renderContentSplit(latest.totals, latest.liveTotals, latest.shortTotals,latest.uploadTotals)}</div>`; } catch(e) { console.error('[ContentSplit]', e); }
     try { html += `<div style="margin-top:20px;">${renderGrades()}</div>`; } catch(e) { console.error('[Grades]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Performance Grades failed: ${H78G05.escapeHTML(e.message)}</div></div>`; }
 
@@ -1547,5 +1555,7 @@ function render() {
   }
 }
 </script>
+<script src="briefing.js"></script>
+<script src="briefing-ui.js"></script>
 </body>
 </html>
