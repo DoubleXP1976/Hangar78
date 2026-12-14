@@ -90,3 +90,21 @@ body{background-color:#14191d;color:var(--bench-ink)}
 .run-strip strong{font:600 clamp(.95rem,2.7vw,1.65rem)/1.22 ui-monospace,monospace;color:#e9f5ef}
 @media(min-width:850px){.bench-plot{max-height:290px}}
 @media(max-width:450px){#briefPanel .bench-metrics{flex-wrap:wrap}.runner-hero img{max-width:31vw}.run-strip section{padding:.4rem}}
+
+/* Build Bench 2: numbered runner stations and high-contrast RX-style panels. */
+:root{--bench-plate:#131f30;--bench-edge:#385679;--bench-cyan:#79def8;--bench-amber:#ffd461;--bench-ink:#f2f6ff;--bench-muted:#afc3e0}
+body{background:repeating-linear-gradient(90deg,#131d2d 0 1px,transparent 1px 64px),repeating-linear-gradient(0deg,#131d2d 0 1px,#0b1321 1px 64px);color:var(--bench-ink)}
+.header{background:#122039;border-bottom:3px solid #ffcc54}.brand .logo{background:#f04c53;color:#fff}
+#briefNav button{background:#1b2d49;border-color:#405b80}#briefNav [aria-pressed=true]{background:#203b6b;box-shadow:inset 0 -3px 0 #ffce58;color:#fff;border-color:#86b6eb}
+.runner-hero{min-height:106px;padding:14px 16px;background:linear-gradient(110deg,#253e67 0%,#182745 56%,#112139 100%);border:1px solid #456899;border-left:5px solid #f55c5a;clip-path:polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,0 100%)}
+.runner-hero h1{font-weight:850;letter-spacing:-.04em}.runner-hero img{filter:brightness(1.25) saturate(1.3)}
+.run-strip section,.formats section{background:#1a2e4e;border-color:#42638c}.run-strip section:nth-child(2){border-left-color:#74dcf3}.run-strip section:nth-child(3){border-left-color:#f87372}
+.bench-chart{box-shadow:0 12px 24px #0003}.bench-chart-header h2{font-weight:800}
+.score-board,.bench-decision,#fieldRecon{margin:14px 0;padding:clamp(12px,2vw,20px);background:#162741;border:1px solid #41648f;border-top:3px solid #ffcb55}
+.score-board h2,.bench-decision h2{margin:0}.score-layout{display:grid;grid-template-columns:minmax(7rem,1fr) minmax(0,3fr);gap:12px;margin:8px 0}.score-badge{padding:9px;background:#233e66;border:1px solid #5b80a9}.score-badge b{display:block;font:900 clamp(2rem,6vw,3.55rem)/1 ui-monospace,monospace;color:#ffdc71}.score-badge small{color:#d3e3ff}
+.score-parts div{display:grid;grid-template-columns:1.3fr 1fr auto;gap:7px;align-items:center;padding:4px 0}.score-parts meter{width:100%;accent-color:#78dff6}.score-parts meter::-webkit-meter-optimum-value{background:#78dff6}
+.bench-decision{border-top-color:#7edff7}.bench-decision ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;padding:0;list-style:none;margin:10px 0 0}.bench-decision li{padding:10px;background:#1c365a;border-top:2px solid #668bb5}.bench-decision li b{display:block;color:#ffda75;text-transform:uppercase;font-size:.78rem;letter-spacing:.06em}.bench-decision li p{margin:4px 0 0;font-size:.94rem}
+.inventory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:10px}.inventory-grid article{background:#192d48;border-top:3px solid #72cde9;padding:12px;overflow-wrap:anywhere}.inventory-grid h2{margin:7px 0;font-size:1.03rem}.inventory-grid dl{display:flex;gap:12px;flex-wrap:wrap}.inventory-grid dt{color:#bbcee9;font-size:.82rem}.inventory-grid dd{margin:0;font:700 1.22rem ui-monospace,monospace}
+@media(max-width:390px){.score-layout{grid-template-columns:1fr}.score-badge b{display:inline-block;margin-right:10px}.runner-hero{min-height:85px}}
+#fieldReconCompetitor{margin-top:16px;border:1px solid #41648f;border-top:3px solid #72cde9;background:#142440}
+#reachReadStatus:empty{display:none}.inventory-grid button{font:inherit}

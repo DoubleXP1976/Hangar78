@@ -1,9 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 96" fill="none">
- <g stroke="#6fa7a7" opacity=".55"><path d="M5 10h280v76H5zM23 10v76m64-76v76m106-76v76m70-76v76M5 48h280"/>
- <path d="M38 31l15-10 18 9 5 28-16 16H44L34 55zM38 31l20 7 13-8M58 38l2 36M36 54l24 9 15-7m-27-16-5 11m24-13-3 12"/>
- <path d="M108 61l9-32 22-7 27 7 10 31-17 15h-33zM111 53l22-13 31 3 7 12m-38-15-5 26m15-44v18m19 4-4 28m-21-16h13"/>
- <path d="M207 31l14-10 16 4 13 23-7 25h-29l-13-18zM209 36l26 3 14 9m-14-9-5 23-16 11m-7-19 23 8 16-5"/>
- <path d="M31 14v-4m51 18h5m20 50v8m73-68V10m16 14h8m48 48h11"/>
- </g><g stroke="#f0a162" stroke-width="1.5" opacity=".82"><path d="M13 26v-8h8m91 11 27-7 27 7m51 45h28l5-16m29 12v8h-8"/></g>
- <g fill="#c5dfde" font-family="monospace" font-size="8" opacity=".83"><text x="10" y="8">RUNNER H78–A • ANALYTICS UNIT</text><text x="47" y="84">A1</text><text x="139" y="84">A2</text><text x="223" y="84">A3</text></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 106" fill="none">
+  <path d="M5 17h280v79H5zM24 17v79m52-79v79m137-79v79m54-79v79M5 56h280" stroke="#78b7e4" opacity=".42"/>
+  <g stroke-width="1.4" stroke-linejoin="round">
+    <path d="m23 55 15-21 18 4 10 24-10 19-23 2z" fill="#153a63" stroke="#8cd5fc"/>
+    <path d="m226 52 13-15 15 4 10 21-9 17h-20z" fill="#153a63" stroke="#8cd5fc"/>
+    <path d="m97 58 12-20 17-9 20-4 23 5 16 11 7 17-9 25-18 10-19 3-21-4-16-10z" fill="#c3d6e4" stroke="#faf7ea"/>
+    <path d="m99 25 31 18 16-5 15 5 30-18-18 30-15 10h-24l-16-10z" fill="#ffd059" stroke="#ffeab0"/>
+    <path d="m139 37 7-12 8 12-3 17h-10zM133 80l13-5 14 5-3 16h-20z" fill="#dc4c58" stroke="#ff8790"/>
+    <path d="m116 61 17 4h26l17-4-7 13-10 3h-25l-9-4z" fill="#122c51" stroke="#34577b"/>
+    <path d="m125 66 13 2-3 3-7-1m32-2 10-2-3 4-7 1" stroke="#54e8dc" stroke-width="2.5"/>
+    <path d="m104 59 9 17 8 2m69-19-8 17-10 2m-128-30v21m198-21v21" stroke="#7caccb"/>
+  </g>
+  <g fill="#a9dbff" font-family="monospace" font-weight="700" font-size="8"><text x="6" y="13">H78 / MOBILE WORKSHOP · INSTRUMENT PANEL</text><text x="34" y="92">A-01</text><text x="236" y="92">A-02</text></g>
+  <path d="M5 29V17h12m256 79h12V84" stroke="#ffcf64" stroke-width="2"/>
 </svg>

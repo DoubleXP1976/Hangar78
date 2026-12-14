@@ -1,0 +1,32 @@
+#earn{background:none;border:0;padding:0}
+#earnBench{display:grid;gap:16px;min-width:0}
+.earn-board{border:1px solid #446470;border-top:3px solid #83e1db;background:#152127;padding:clamp(12px,2vw,21px);min-width:0}
+.earn-board h2,.earn-board h3{margin:5px 0 8px;color:#f2f7f3}
+.earn-board h2{font-size:clamp(1.15rem,2.8vw,1.55rem)}
+.earn-note{color:#c4d3d8;font-size:.82rem;margin:6px 0;line-height:1.42;overflow-wrap:anywhere}
+.earn-switch{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:8px 0}
+#earn .earn-switch button[aria-pressed=true]{color:#ffe7bf;border-color:#ffc67b;background:#3f362b}
+#earn .earn-switch button:disabled{opacity:.55;cursor:not-allowed}
+.earn-meter-row{margin:10px 0}
+.earn-meter-head{display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;font-size:.88rem}
+.earn-meter-head strong{font-variant-numeric:tabular-nums}
+.earn-meter{height:14px;background:#29393f;border:1px solid #54747e;border-radius:2px;position:relative;overflow:hidden;margin-top:4px}
+.earn-meter::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(25% - 1px),#71828b 25%);pointer-events:none}
+.earn-meter span{display:block;height:100%;background:linear-gradient(90deg,#a66ae4,#f596bc)}
+.earn-meter.earned-hours span{background:linear-gradient(90deg,#43a4df,#72e3af)}
+.earn-meter.earned-shorts span{background:linear-gradient(90deg,#dc895b,#ffe09a)}
+.earn-meter.earn-unknown{background:repeating-linear-gradient(135deg,#27353a 0 5px,#35464d 5px 10px)}
+.earn-reading{border-inline-start:3px solid #b18964;padding-inline-start:10px}
+.earn-months{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px;margin:10px 0}
+.earn-month{min-width:0;background:#213138;border:1px solid #42616c;padding:9px}
+#earn .earn-control{display:grid;gap:4px;margin:0 0 8px;font-size:.81rem;min-width:0}
+#earn .earn-control input,#earn .earn-control select{color:#f0f6f7;border:1px solid #77929a;background:#182329;border-radius:2px;padding:6px;width:100%;max-width:100%;min-width:0}
+.earn-revenue-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));align-items:end;gap:7px;margin:10px 0}
+.earn-revenue-form button{justify-self:start}
+.earn-table-wrap{max-width:100%;overflow:auto;margin:8px 0}
+.earn-scenario-table th,.earn-scenario-table td{padding:6px;color:#e6eff0;border-color:#446470;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.earn-scenario-table tbody tr:last-child{background:#263b43}
+#earnHistory{overflow-wrap:anywhere}
+@media(max-width:380px){.earn-scenario-table th,.earn-scenario-table td{padding:4px 2px;font-size:.71rem}}
+
+.earn-forecast summary{cursor:pointer;font-size:.86rem;margin-top:8px}.earn-pace-row{display:block;margin-bottom:4px}

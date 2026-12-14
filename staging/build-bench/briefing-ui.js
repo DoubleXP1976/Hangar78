@@ -1,6 +1,7 @@
 "use strict";
 const el=id=>document.getElementById(id);
 let report=Briefing.fixture(), view="daily", loadError="", formatError="", trendMetric="views";
+let rolling=null,rollingKey="",statsKey="";
 function changeView(next){
   if(view!==next){curveRead=null;++curveGeneration;}
   view=next;
@@ -14,20 +15,26 @@ function changeView(next){
   el("detailHint").textContent=view==="competitor"?"Connect first to look up public channels by handle.":"Connect your channel to use date filters, traffic details, snapshots and backups.";
   el("earn").hidden=view!=="earn";
   drawBrief();
+  if(view==="competitor")FieldRecon.mount(el("statsCompetitor"),true);
+  if(view==="details"&&state.channelInfo&&!state.lifetime){
+    const key=state.sessionEpoch+"|"+state.channelInfo.id;
+    if(statsKey!==key&&!state.busy){statsKey=key;void refreshLifetime();}
+  }
 }
 function drawBrief(){
   const panel=el("briefPanel"), weekly=view==="weekly";
   const number=v=>Number.isFinite(v)?v.toLocaleString("en-US",{maximumFractionDigits:1}):"—";
   el("source").textContent=state.isSignedIn?"Connected · YouTube Analytics":"Synthetic demo · not channel data";
-  if(view==="posts"){drawPosts();return;}
+  if(view==="posts"){ContentLibrary.render();return;}
   if(view==="earn"){
-    panel.innerHTML="<h1>Studio Earn</h1><p>Ads-tier entry requires 1,000 subscribers plus either qualified public watch hours (365 days) or qualified Shorts views (90 days).</p><p>Through Jan 31, 2027 · 4,000 hours or 10M views<br>From Feb 1, 2027 · 8,000 hours or 20M views for new applicants.</p><p><a href='https://support.google.com/youtube/answer/12843009'>YouTube Partner Program changes</a></p>";
+    panel.innerHTML='<header class="runner-hero"><div><p class="bench-kicker">HANGAR 78 · BUILD BENCH / 04</p><h1>Growth &amp; Earn</h1></div><img src="runner-panel.svg" alt="" width="275" height="90"></header>';
     el("earnForm").hidden=!state.channelInfo;
     el("earnHistory").textContent=(state.earn||[]).map(e=>e.date+" · "+number(e.hours)+" qualified hours · "+number(e.shorts)+" qualified Shorts views · "+number(e.subs)+" subscribers").reverse().join("\n")||"No Studio Earn entries recorded.";
-    HangarGoalsView.mount(panel); return;
+    H78Earn.render({mount:el("earnBench"),state,report,rolling,allowDerived:DERIVED_METRICS_APPROVED});void loadEarnRolling();return;
   }
   if(view==="details"||view==="competitor")return;
   const s=report && Briefing.summarize(report,weekly);
+  const toolsOpen=el("kpiTools")?.open;
   panel.innerHTML='<header class="runner-hero"><div><p class="bench-kicker">HANGAR 78 · BUILD BENCH / '+(weekly?"02":"01")+'</p><h1>'+(weekly?"Weekly Debrief":"Daily Pulse")+'</h1></div><img src="runner-panel.svg" alt="" width="275" height="90"></header>';
   if(loadError||!s){
     panel.insertAdjacentHTML("beforeend","<p role='status'>"+(loadError|| (report?"No completed reporting day returned.":"Loading recent reports…"))+"</p>");
@@ -47,6 +54,7 @@ function drawBrief(){
   drawTrend(s.end,weekly);
   panel.insertAdjacentHTML("beforeend",`<p class="bench-score-window">${weekly?range(current):"Latest observed complete calendar day"} · Scorecard compared with ${evidence}</p>`);
   panel.insertAdjacentHTML("beforeend",briefEvidence(s,weekly,state.pulls,state.channelInfo?.id));
+  if(toolsOpen&&el("kpiTools"))el("kpiTools").open=true;
   if(curveRead)renderCurve(curveRead);
   let cards="";
   for(const [key,label] of Object.entries(Briefing.formats)){
@@ -89,6 +97,8 @@ async function loadBrief(){
     const days=await fetchDailySeries(start,end);
     if(!sessionActive(epoch,id)||request!==briefRequest)return;
     report={days,rows:null,today:H78G05.pacificToday()};drawBrief();
+    void loadKpiChannelVideos(null,true);
+    void checkExistingReach(null,true);
     let rows=null;
     try{rows=await fetchContentTypes(start,end,true);}catch{if(!sessionActive(epoch,id)||request!==briefRequest)return;formatError="Format report unavailable. ";}
     if(!sessionActive(epoch,id)||request!==briefRequest)return;
@@ -96,8 +106,22 @@ async function loadBrief(){
   }catch{if(!sessionActive(epoch,id)||request!==briefRequest)return;loadError="Recent reports unavailable or timed out.";}
   drawBrief();
 }
+async function loadEarnRolling(){
+  const epoch=state.sessionEpoch,id=state.channelInfo?.id,asOf=report&&Briefing.summarize(report,false)?.end;
+  if(!id||!asOf||!sessionActive(epoch,id))return;
+  const key=epoch+"|"+id+"|"+asOf;
+  if(rollingKey===key)return;
+  rollingKey=key;
+  const startDate=H78G05.shift(asOf,-364);
+  try{
+    const rows=rowsToObjects(await queryAnalytics({startDate,endDate:asOf,metrics:"estimatedMinutesWatched"}));
+    if(!sessionActive(epoch,id)||rollingKey!==key||rows.length!==1||!Number.isFinite(rows[0].estimatedMinutesWatched))return;
+    rolling={total:rows[0].estimatedMinutesWatched/60,asOf};
+    if(view==="earn")H78Earn.render({mount:el("earnBench"),state,report,rolling,allowDerived:DERIVED_METRICS_APPROVED});
+  }catch{}
+}
 function resetBrief(){
-  clearKpis();
+  clearKpis();rolling=null;rollingKey="";statsKey="";el("fieldReconCompetitor")?.remove();
   window.dispatchEvent(new Event("h78-session-ended"));
   ++briefRequest;report=Briefing.fixture();loadError="";formatError="";state.earn=[];state.posts=[];resetPostForm();
   el("earnForm").reset();el("earnHistory").textContent="";el("channelNameLabel").textContent="HANGAR 78";el("logoContainer").textContent="78";el("pullCount").textContent="Channel briefing";changeView("daily");

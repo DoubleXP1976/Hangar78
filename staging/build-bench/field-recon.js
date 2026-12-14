@@ -28,11 +28,11 @@ const FieldRecon = (() => {
   function elapsedLabel(seconds){return Number.isFinite(seconds)?fmt(seconds,0)+" sec":"Not available";}
   function marketResult(rows){
     const views=sum(rows,"views"),minutes=sum(rows,"estimatedMinutesWatched");
-    return {views, hours:minutes===null?null:minutes/60, engagementTime:minutes!==null&&views>0?minutes*100/views:null, days:rows.length};
+    return {views, hours:minutes===null?null:minutes/60, engagementTime:minutes!==null&&views>0?minutes*100/views:null, reported:rows.length===1};
   }
   function marketComparison(panel,data){
-    table(panel,["Geography","Views","Watch hours","Watch minutes per 100 views","Reporting rows"],data.map(({label,reading:x})=>[label,fmt(x.views,0),fmt(x.hours,2),fmt(x.engagementTime,1),fmt(x.days,0)]));
-    add(panel,"p","These are viewer locations reported for your channel, not video language. YouTube may withhold low-volume data. Missing dates or comparison groups are not zeros. Watch minutes per 100 views is a volume-normalized comparison, not a retention curve.");
+    table(panel,["Geography","Views","Watch hours","Watch minutes per 100 views"],data.map(({label,reading:x})=>[label,fmt(x.views,0),fmt(x.hours,2),fmt(x.engagementTime,1)]));
+    add(panel,"p","These are viewer locations reported for your channel, not video language. YouTube may withhold low-volume data. Missing comparison groups are not zeros. Watch minutes per 100 views is a volume-normalized comparison, not a retention curve.");
     for(const [name,metric] of [["Views","views"],["Watch hours","hours"]]){
       const vals=data.map(x=>x.reading[metric]), peak=Math.max(1,...vals.filter(Number.isFinite));
       const fig=add(panel,"figure");fig.className="recon-bars";add(fig,"figcaption",name+" by reported viewer location");
@@ -42,13 +42,14 @@ const FieldRecon = (() => {
       });
     }
     const [jp,us]=data.map(x=>x.reading);
-    if(jp.days>=21&&us.days>=21&&jp.views>=30&&us.views>=30&&Number.isFinite(jp.engagementTime)&&Number.isFinite(us.engagementTime)) {
+    if(jp.reported&&us.reported&&jp.views>=30&&us.views>=30&&Number.isFinite(jp.engagementTime)&&Number.isFinite(us.engagementTime)) {
       const n=jp.engagementTime-us.engagementTime;
-      if(Math.abs(n)>=10)add(panel,"p","In these reported rows, Japan showed "+fmt(Math.abs(n),1)+(n>0?" more ":" fewer ")+"watch minutes per 100 views than the U.S. The mix of formats may explain part of that gap; test bilingual packaging before making a channel-wide change.");
+      if(Math.abs(n)>=10)add(panel,"p","Across this reporting window, Japan showed "+fmt(Math.abs(n),1)+(n>0?" more ":" fewer ")+"watch minutes per 100 views than the U.S. The mix of formats may explain part of that gap; test bilingual packaging before making a channel-wide change.");
+      else add(panel,"p","Watch time per 100 views was similar across these markets. Neither shows a clear advantage on this measure.");
     } else add(panel,"p","There isn’t enough comparable data here to call one audience stronger.");
   }
-  function openSection(kind){
-    const p=document.getElementById("fieldRecon"),out=p?.querySelector(".recon-result");if(!out)return;
+  function openSection(kind,p){
+    const out=p?.querySelector(".recon-result");if(!out)return;
     const gate=++seq,epoch=state.sessionEpoch,connected=state.channelInfo?.id;
     const active=()=>gate===seq&&epoch===state.sessionEpoch&&connected===state.channelInfo?.id&&out.isConnected;
     out.replaceChildren();add(out,"h3",tags.find(x=>x[0]===kind)?.[1]||"Field Recon");
@@ -60,11 +61,29 @@ const FieldRecon = (() => {
     if(!s?.end){add(out,"p","Wait for a completed reporting date before running this report.");return;}
     const read=async()=>{
       if(kind==="markets"){
-        const start=H78G05.shift(s.end,-27);
-        add(out,"p",start+" to "+s.end+" (YouTube reporting dates)");
-        const all=await Promise.allSettled(H78Coverage.countryRequests(start,s.end).map(async x=>({label:x.country==="JP"?"Japan":"United States",reading:marketResult(rowsToObjects(await queryAnalytics(x.params)))})));
+        const note=add(out,"p","Loading matched country totals…");
+        async function markets(days){
+          const startDate=H78G05.shift(s.end,1-days);
+          const countries=["JP","US"];
+          try{
+            const rows=rowsToObjects(await queryAnalytics({startDate,endDate:s.end,dimensions:"country",metrics:"views,estimatedMinutesWatched",sort:"-views",maxResults:200}));
+            return {startDate,entries:countries.map((code,i)=>({label:i===0?"Japan":"United States",reading:marketResult(rows.filter(x=>x.country===code))})),available:true};
+          }catch{return {startDate,entries:[],available:false};}
+        }
+        const first=await markets(28);
         if(!active())return;
-        marketComparison(out,all.map((x,i)=>x.status==="fulfilled"?x.value:{label:i===0?"Japan":"United States",reading:marketResult([])}));
+        note.textContent=first.startDate+" to "+s.end+" · 28-day country totals";
+        if(!first.available){add(out,"p","YouTube did not return the country reports. Try again after reconnecting.");return;}
+        marketComparison(out,first.entries);
+        if(first.entries.some(x=>!x.reading.reported||x.reading.views<30)){
+          add(out,"p","Checking a separate 90-day window for more coverage…");
+          const longer=await markets(90);
+          if(!active())return;
+          out.lastChild.remove();
+          add(out,"h4","90-day comparison · "+longer.startDate+" to "+s.end);
+          if(longer.available)marketComparison(out,longer.entries);
+          else add(out,"p","Longer-range country report unavailable.");
+        }
       }else if(kind==="content"){
         const start=H78G05.shift(s.end,-6);
         add(out,"p",start+" to "+s.end+" · Ranked by watch time in the returned sample.");
@@ -77,7 +96,22 @@ const FieldRecon = (() => {
         if(!active())return;
         add(out,"h4",titles[top.video]?.title||"Highest measured watch time");
         add(out,"p","Strength: generated "+fmt(top.estimatedMinutesWatched/60,2)+" watch hours, the highest in this ranked sample.");
-        add(out,"p","What’s not established: a packaging or retention weakness. The watch-time ranking alone doesn’t tell us why viewers clicked or where they left.");
+        const weakness=add(out,"p","Checking viewer retention for a concrete weakness…");
+        (async()=>{
+          try{
+            const began=H78G05.shift(s.end,-27);
+            const raw=rowsToObjects(await queryAnalytics({startDate:began,endDate:s.end,dimensions:"elapsedVideoTimeRatio",metrics:"audienceWatchRatio",filters:"video=="+top.video}));
+            if(!active())return;
+            const valid=raw.filter(x=>Number.isFinite(x.elapsedVideoTimeRatio)&&Number.isFinite(x.audienceWatchRatio));
+            const nearest=x=>valid.slice().sort((a,b)=>Math.abs(a.elapsedVideoTimeRatio-x)-Math.abs(b.elapsedVideoTimeRatio-x))[0];
+            const a=nearest(.05),b=nearest(.2);
+            const good=(r,x)=>r&&Math.abs(r.elapsedVideoTimeRatio-x)<.03;
+            if(good(a,.05)&&good(b,.2)&&a.audienceWatchRatio-b.audienceWatchRatio>=.12){
+              const dur=titles[top.video]?.seconds,t=Number.isFinite(dur)?' (roughly '+Math.round(dur*.05)+'–'+Math.round(dur*.20)+' sec)':'';
+              weakness.textContent="Weak spot: the watch ratio fell from "+fmt(a.audienceWatchRatio*100,0)+"% to "+fmt(b.audienceWatchRatio*100,0)+"% between 5% and 20% elapsed"+t+". Review that stretch for a setup or transition to tighten. This is where the drop occurred, not proof of its cause.";
+            }else weakness.textContent="No clear early drop supported by the returned segments. Check the full curve before changing the intro. The watch-time rank alone doesn’t diagnose packaging.";
+          }catch{if(active())weakness.textContent="YouTube did not return a retention curve for this check. The watch-time rank alone doesn’t diagnose a weakness.";}
+        })();
         const get=add(out,"button","Open this video’s retention");get.type="button";
         get.onclick=()=>{
           if(!active())return;
@@ -147,13 +181,13 @@ const FieldRecon = (() => {
     const status=add(out,"p","Loading from YouTube…");status.setAttribute("role","status");
     read().then(()=>{if(active())status.remove();}).catch(()=>{if(active())status.textContent="That report isn’t available for these dates. Other Analyzer views still work.";});
   }
-  function mount(panel){
-    if(!panel||panel.hidden||document.getElementById("fieldRecon"))return;
-    const p=add(panel,"section");p.id="fieldRecon";p.className="card";
-    add(p,"h2","Field Recon");
-    add(p,"p","Featured content, viewer markets, and comparable channels.");
-    for(const [kind,label] of tags){
-      const b=add(p,"button",label);b.type="button";b.className="btn";b.addEventListener("click",()=>openSection(kind));
+  function mount(panel,benchOnly=false){
+    if(!panel||panel.hidden||panel.querySelector(".field-recon"))return;
+    const p=add(panel,"section");p.id=benchOnly?"fieldReconCompetitor":"fieldRecon";p.className="card field-recon";
+    add(p,"h2",benchOnly?"Leaders & similar-size creators":"Field Recon");
+    add(p,"p",benchOnly?"Compare your public metrics with curated niche references, or discover similar-size channels.":"Featured content, viewer markets, and comparable channels.");
+    for(const [kind,label] of (benchOnly?tags.filter(x=>x[0]==="bench"):tags)){
+      const b=add(p,"button",label);b.type="button";b.className="btn";b.addEventListener("click",()=>openSection(kind,p));
     }
     const out=add(p,"div");out.className="recon-result";out.setAttribute("aria-live","polite");
   }

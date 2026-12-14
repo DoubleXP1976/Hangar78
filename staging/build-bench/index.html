@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-build-bench.1</title>
+<title>HANGAR 78 Analytics Tracker — G.05-build-bench.2</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -200,6 +200,7 @@
   .compare-mini-grade { font-weight:800; font-size:16px; width:26px; text-align:center; }
 </style>
 <link rel="stylesheet" href="briefing.css">
+<link rel="stylesheet" href="forecast-view.css">
 </head>
 <body>
 
@@ -209,7 +210,7 @@
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.05-build-bench.1</span>
+        <span class="version-badge" id="versionBadge">G.05-build-bench.2</span>
         <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Version G.04 · Live API<br>Development briefing</div></div>
       </div>
       <div class="sub" id="pullCount">Channel briefing</div>
@@ -222,7 +223,7 @@
   <nav id="briefNav" aria-label="Dashboard stations">
     <button data-view="daily" onclick="changeView('daily')"><span aria-hidden="true">01</span>Daily Pulse</button>
     <button data-view="weekly" onclick="changeView('weekly')"><span aria-hidden="true">02</span>Weekly Debrief</button>
-    <button data-view="posts" onclick="changeView('posts')"><span aria-hidden="true">03</span>Posts</button>
+    <button data-view="posts" onclick="changeView('posts')"><span aria-hidden="true">03</span>My Content</button>
     <button data-view="earn" onclick="changeView('earn')"><span aria-hidden="true">04</span>Earn</button>
     <button data-view="details" onclick="changeView('details')"><span aria-hidden="true">05</span>Stats</button>
     <button data-view="competitor" onclick="changeView('competitor')"><span aria-hidden="true">06</span>Competitors</button>
@@ -232,7 +233,7 @@
     <div id="signinStatus" class="status" style="justify-content:center;"></div>
   </div></div>
   <main id="briefPanel"></main>
-  <section id="posts" hidden>
+  <section id="posts" hidden><div id="contentLibrary"></div><div hidden aria-hidden="true">
     <h1>Community Posts</h1><p>Optional: track selected polls or announcements to compare their first-day response. The public YouTube Data API does not provide these Studio post impressions or poll votes. Enter counts measured for the first 24 hours only. Leave unavailable counts blank.</p>
     <label>Compare through <input type="date" id="postsEnd" required></label>
     <div id="postsSummary"></div>
@@ -245,9 +246,9 @@
       <label>Poll votes <input type="number" min="0" name="votes" disabled></label>
       <label><span><input type="checkbox" name="firstDay" required> Counts cover the first 24 hours after publication.</span></label>
       <button>Save post</button><small>Saving the same date, name and type updates its counts.</small>
-    </form><details><summary>Import selected posts from CSV</summary><p>Use this app’s template. Enter first-24-hour counts only; leave unknown counts blank. Matching date, name and type updates the existing entry.</p><a download href="./posts-template.csv">Download example CSV</a><label>Import CSV <input id="postCsv" type="file" accept=".csv,text/csv"></label></details><p id="postsStatus" role="status"></p><h2>Recorded posts</h2><div id="postsHistory"></div>
+    </form><details><summary>Import selected posts from CSV</summary><p>Use this app’s template. Enter first-24-hour counts only; leave unknown counts blank. Matching date, name and type updates the existing entry.</p><a download href="./posts-template.csv">Download example CSV</a><label>Import CSV <input id="postCsv" type="file" accept=".csv,text/csv"></label></details><p id="postsStatus" role="status"></p><h2>Recorded posts</h2><div id="postsHistory"></div></div>
   </section>
-  <section id="earn" hidden><form id="earnForm" hidden><h2>Record Studio Earn totals</h2>
+  <section id="earn" hidden><div id="earnBench"></div><form id="earnForm" hidden><h2>Record Studio Earn totals</h2>
   <label>As of <input type="date" name="date" required></label>
   <label>Qualified watch hours <input type="number" name="hours" min="0" step="any" required></label>
   <label>Qualified Shorts views <input type="number" name="shorts" min="0" required></label>
@@ -300,7 +301,7 @@
       <div class="sectiontitle">⚔️ Compare vs. Another Channel</div>
       <div style="font-size:11px; color:#c98aa8; margin-bottom:4px;">Look up any public channel by @handle for a side-by-side comparison. Only public data is available for other channels — no private analytics, CTR, or retention.</div>
       <div class="compare-search-row">
-        <input type="text" id="competitorHandleInput" placeholder="@theirusername">
+        <input type="text" id="competitorHandleInput" aria-label="Public YouTube channel" placeholder="@handle or YouTube channel URL" onkeydown="if(event.key==='Enter'&&!document.getElementById('compareBtn').disabled)runCompetitorComparison()">
         <button class="btn primary" onclick="runCompetitorComparison()" id="compareBtn">Compare</button>
         <button class="btn" onclick="resetCompetitorComparison()" id="compareResetBtn" style="display:none;">↺ Reset</button>
       </div>
@@ -326,7 +327,7 @@
 <script src="./g05-analytics.js"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-build-bench.1";
+const APP_VERSION = "G.05-build-bench.2";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -819,13 +820,24 @@ async function refreshLifetime() {
 
 // ================= COMPETITOR COMPARISON =================
 async function resolveChannelByHandle(handle) {
-  const clean = handle.trim().replace(/^@/, '');
+  let clean=handle.trim(), id=null;
+  if (/^https?:/i.test(clean)) {
+    const url=new URL(clean);
+    if (!['www.youtube.com','youtube.com','m.youtube.com'].includes(url.hostname)) throw Error('Use a YouTube channel URL.');
+    const parts=url.pathname.split('/').filter(Boolean);
+    if (parts[0]==='channel') id=parts[1];
+    else if (parts[0]?.startsWith('@')) clean=decodeURIComponent(parts[0]);
+    else throw Error('Use a YouTube @handle or /channel/ URL.');
+  } else if (/^UC[A-Za-z0-9_-]{22}$/.test(clean)) id=clean;
+  if(id&&!/^UC[A-Za-z0-9_-]{22}$/.test(id))throw Error('Invalid YouTube channel ID.');
+  clean=clean.replace(/^@/, '');
+  if(!id&&(!clean||/[ /?#]/.test(clean)))throw Error('Enter a YouTube @handle or channel URL.');
   return apiCallWithRetry(async () => {
-    const res = await gapi.client.youtube.channels.list({ part: 'snippet,statistics,contentDetails', forHandle: clean });
+    const res = await gapi.client.youtube.channels.list({ part: 'snippet,statistics,contentDetails', ...(id?{id}:{forHandle:clean}) });
     if (!res.result.items || !res.result.items.length) throw new Error(`No channel found for @${clean}`);
     const ch = res.result.items[0];
     return {
-      id: ch.id, handle: '@'+clean, title: ch.snippet.title, thumbnail: ch.snippet.thumbnails?.default?.url,
+      id: ch.id, handle: id ? '' : '@'+clean, title: ch.snippet.title, thumbnail: ch.snippet.thumbnails?.default?.url,
       publishedAt: ch.snippet.publishedAt,
       subscriberCount: ch.statistics.hiddenSubscriberCount ? null : parseInt(ch.statistics.subscriberCount, 10),
       viewCount: parseInt(ch.statistics.viewCount, 10), videoCount: parseInt(ch.statistics.videoCount, 10),
@@ -835,57 +847,29 @@ async function resolveChannelByHandle(handle) {
 }
 
 async function fetchRecentVideoStats(uploadsPlaylistId, daysBack) {
-  if (!uploadsPlaylistId) return { videos: [], totalViews: 0, count: 0 };
-  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - daysBack);
-  let videos = [];
-  let pageToken = null;
-  for (let page = 0; page < 4; page++) {
-    const res = await apiCallWithRetry(() => gapi.client.youtube.playlistItems.list({
-      part: 'contentDetails,snippet', playlistId: uploadsPlaylistId, maxResults: 50, pageToken: pageToken || undefined,
-    }));
-    const items = res.result.items || [];
-    let hitOld = false;
-    items.forEach(it => {
-      const publishedAt = new Date(it.contentDetails.videoPublishedAt || it.snippet.publishedAt);
-      if (publishedAt >= cutoff) videos.push({ id: it.contentDetails.videoId, publishedAt });
-      else hitOld = true;
-    });
-    pageToken = res.result.nextPageToken;
-    if (!pageToken || hitOld) break;
+  if (!uploadsPlaylistId) return { videos: [], incomplete: true };
+  const cutoff=Date.now()-daysBack*86400000;
+  const recent=new Map(); let pageToken;
+  for(let i=0;i<4;i++){
+    const r=await apiCallWithRetry(()=>gapi.client.youtube.playlistItems.list({part:'contentDetails',playlistId:uploadsPlaylistId,maxResults:50,pageToken}));
+    for(const item of r.result.items||[]){
+      const v=item.contentDetails, ts=Date.parse(v?.videoPublishedAt);
+      if(v?.videoId&&Number.isFinite(ts)&&ts>=cutoff)recent.set(v.videoId,v.videoPublishedAt);
+    }
+    pageToken=r.result.nextPageToken;
+    const dated=(r.result.items||[]).filter(x=>x.contentDetails?.videoPublishedAt);
+    if(!pageToken||dated.length && dated.every(x=>Date.parse(x.contentDetails.videoPublishedAt)<cutoff)){pageToken=null;break;}
   }
-  if (!videos.length) return { videos: [], totalViews: 0, count: 0 };
-  const ids = videos.map(v => v.id);
-  let totalViews = 0, totalLikes = 0;
-  for (let i=0; i<ids.length; i+=50) {
-    const batch = ids.slice(i, i+50);
-    const res = await apiCallWithRetry(() => gapi.client.youtube.videos.list({ part:'statistics', id: batch.join(',') }));
-    (res.result.items||[]).forEach(v => { totalViews += parseInt(v.statistics.viewCount||0,10); totalLikes += parseInt(v.statistics.likeCount||0,10); });
+  const ids=[...recent.keys()], videos=[];
+  for(let i=0;i<ids.length;i+=50){
+    const r=await apiCallWithRetry(()=>gapi.client.youtube.videos.list({part:'snippet,statistics',id:ids.slice(i,i+50).join(',')}));
+    for(const v of r.result.items||[])if(v.snippet?.title)videos.push({title:v.snippet.title,date:recent.get(v.id),views:v.statistics?.viewCount==null?null:Number(v.statistics.viewCount)});
   }
-  return { videos, totalViews, totalLikes, count: videos.length };
-}
-
-function computeSimpleGrade(myVal, theirVal, higherIsBetter=true) {
-  if (myVal == null || theirVal == null) return { letter:'—', diffPct: null };
-  const diff = theirVal === 0 ? (myVal>0?100:0) : ((myVal - theirVal) / Math.abs(theirVal)) * 100;
-  const effectiveDiff = higherIsBetter ? diff : -diff;
-  // Widened, fairer bands: small gaps land in B/C, only large gaps hit A or F
-  let letter;
-  if (effectiveDiff >= 50) letter = 'A';
-  else if (effectiveDiff >= 15) letter = 'B';
-  else if (effectiveDiff >= -15) letter = 'C';
-  else if (effectiveDiff >= -50) letter = 'D';
-  else letter = 'F';
-  return { letter, diffPct: diff };
-}
-
-function monthsSince(publishedAt) {
-  if (!publishedAt) return null;
-  const months = (new Date() - new Date(publishedAt)) / (1000*60*60*24*30.44);
-  return Math.max(months, 0.5); // floor to avoid divide-by-near-zero for brand new channels
+  videos.sort((a,b)=>b.date.localeCompare(a.date));
+  return {videos,incomplete:Boolean(pageToken)||videos.length!==ids.length};
 }
 
 async function runCompetitorComparison() {
-  if(!DERIVED_METRICS_APPROVED){setCompareStatus('info','Competitor scoring held pending policy approval.');return;}
   const input = document.getElementById('competitorHandleInput').value.trim();
   if (!input) { setCompareStatus('err', 'Enter a channel @handle to compare.'); return; }
   if (!state.channelInfo) { setCompareStatus('err', 'Your channel info isn\'t loaded yet — sign in first.'); return; }
@@ -932,45 +916,20 @@ function renderCompetitorComparison() {
   if (!c) { el.innerHTML = ''; if (resetBtn) resetBtn.style.display = 'none'; return; }
   if (resetBtn) resetBtn.style.display = 'inline-flex';
   const { mine, theirs } = c;
-  const myAvgViews28 = mine.recent28.count ? mine.recent28.totalViews / mine.recent28.count : null;
-  const theirAvgViews28 = theirs.recent28.count ? theirs.recent28.totalViews / theirs.recent28.count : null;
-
-  const myMonths = monthsSince(mine.publishedAt), theirMonths = monthsSince(theirs.publishedAt);
-  const mySubsPerMonth = (mine.subscriberCount!=null && myMonths) ? mine.subscriberCount/myMonths : null;
-  const theirSubsPerMonth = (theirs.subscriberCount!=null && theirMonths) ? theirs.subscriberCount/theirMonths : null;
-  const myViewsPerMonth = myMonths ? mine.viewCount/myMonths : null;
-  const theirViewsPerMonth = theirMonths ? theirs.viewCount/theirMonths : null;
-
-  function col(cls, chan, is28Avg) {
+  function col(cls, chan) {
+    const escape=H78G05.escapeHTML, thumb=H78G05.safeThumbnail(chan.thumbnail);
+    const rows=chan.recent28.videos.map(v=>`<li><strong>${escape(v.title)}</strong><br>${escape(v.date.slice(0,10))} · ${fmt(v.views)} public views at lookup</li>`).join('');
     return `<div class="compare-col ${cls}">
-      <div class="compare-channel-head">
-        ${chan.thumbnail ? `<img src="${chan.thumbnail}">` : ''}
-        <div><div class="cname">${chan.title}</div><div class="chandle">${chan.handle || ''}</div></div>
-      </div>
-      <div class="compare-stat-row"><span class="lbl">Total Subscribers</span><span class="val">${chan.subscriberCount!=null?fmt(chan.subscriberCount):'Hidden'}</span></div>
-      <div class="compare-stat-row"><span class="lbl">Lifetime Views</span><span class="val">${fmt(chan.viewCount)}</span></div>
-      <div class="compare-stat-row"><span class="lbl">Views (Last 28d uploads)</span><span class="val">${fmt(chan.recent28.totalViews)}</span></div>
-      <div class="compare-stat-row"><span class="lbl">Avg Views/Video (28d)</span><span class="val">${is28Avg!=null?fmt(Math.round(is28Avg)):'—'}</span></div>
-    </div>`;
+      <div class="compare-channel-head">${thumb?`<img src="${escape(thumb)}" alt="">`:''}<div><div class="cname">${escape(chan.title)}</div><div class="chandle">${escape(chan.handle||'')}</div></div></div>
+      <div class="compare-stat-row"><span>Public subscribers</span><span>${chan.subscriberCount==null?'Hidden':fmt(chan.subscriberCount)}</span></div>
+      <div class="compare-stat-row"><span>Lifetime public views</span><span>${fmt(chan.viewCount)}</span></div>
+      <div class="compare-stat-row"><span>Public videos</span><span>${fmt(chan.videoCount)}</span></div>
+      <details><summary>Videos published in the last 28 days</summary>
+      ${chan.recent28.incomplete?'<p>Coverage may be incomplete.</p>':''}
+      ${rows?`<ul>${rows}</ul>`:'<p>No public videos returned for this window.</p>'}</details></div>`;
   }
-
-  const grades = [
-    { label: 'Subscriber Growth Rate (per month since launch)', g: computeSimpleGrade(mySubsPerMonth, theirSubsPerMonth) },
-    { label: 'Lifetime View Growth Rate (per month since launch)', g: computeSimpleGrade(myViewsPerMonth, theirViewsPerMonth) },
-    { label: 'Recent Views (Last 28d uploads)', g: computeSimpleGrade(mine.recent28.totalViews, theirs.recent28.totalViews) },
-    { label: 'Avg Views/Video (28d)', g: computeSimpleGrade(myAvgViews28, theirAvgViews28) },
-  ];
-
-  let html = `<div class="compare-grid">${col('mine', mine, myAvgViews28)}${col('theirs', theirs, theirAvgViews28)}</div>`;
-  html += `<div style="margin-top:16px;">
-    <div class="subsectiontitle">Head-to-Head Grades (growth-rate normalized — fair across channel ages)</div>
-    <div style="font-size:11px; color:#888; margin-bottom:8px;">Subscriber and view totals are divided by each channel's age in months, so a newer fast-growing channel isn't unfairly penalized against an older one that's had more time to accumulate raw numbers.</div>`;
-  grades.forEach(row => {
-    html += `<div class="compare-grade-row"><span>${row.label}</span><span class="compare-mini-grade grade-${row.g.letter}">${row.g.letter}</span></div>`;
-  });
-  html += `</div>
-  <div class="not-available" style="margin-top:12px;">ℹ️ Only public metrics are available for other channels. Private analytics like watch time, CTR, retention, and traffic sources are only accessible to a channel's own owner — no API can bypass that, for anyone's privacy and security.</div>`;
-  el.innerHTML = html;
+  el.innerHTML=`<div class="compare-grid">${col('mine',mine)}${col('theirs',theirs)}</div>
+    <p class="not-available">Public counts at lookup, not views earned during the last 28 days. Uploads can mix formats. Other channels’ CTR, retention and watch time are private.</p>`;
 }
 
 function channelAgeLabel(publishedAt) {
@@ -1528,11 +1487,11 @@ function render() {
       ${kpi('Net Subscribers', latest.totals?.subscribers, prev?.totals?.subscribers)}
       ${kpi('Total Subscribers', latest.totals?.totalSubscribers, prev?.totals?.totalSubscribers)}
       ${kpi('Avg View Duration', latest.totals?.avgViewDurationSec, prev?.totals?.avgViewDurationSec, '', formatSeconds)}
-      ${kpi('Engagement Rate', latest.totals?.engagementRate, prev?.totals?.engagementRate, '%')}
-      ${kpi('Avg CTR', null, null, '%', null, true)}
+      ${kpi('Likes', latest.totals?.likes, prev?.totals?.likes)}
+      ${kpi('Snapshot CTR', null, null, '%', null, true)}
       ${kpi('Retention', null, null, '%', null, true)}
     </div>
-    <div class="not-available" style="margin-top:10px;">ℹ️ CTR and retention show N/A — these reports are not implemented here.</div>`;
+    <div class="not-available" style="margin-top:10px;">ℹ️ CTR and retention aren’t part of these channel snapshots. Use Video tools for source-backed readings when available.</div>`;
 
     try { html += `<div style="margin-top:16px;">${renderEngagedViewsSpotlight()}</div>`; } catch(e) { console.error('[EngagedViewsSpotlight]', e); html += `<div class="card"><div style="color:#ef4444; font-size:12px;">⚠️ Engaged Views section failed: ${H78G05.escapeHTML(e.message)}</div></div>`; }
     try { html += `<div class="card" style="margin-top:16px;"><div class="sectiontitle">Views by Content Type — ${H78G05.escapeHTML(latest.label)} · channel-wide reported rows; other/unknown types may be omitted</div>${renderContentSplit(latest.totals, latest.liveTotals, latest.shortTotals,latest.uploadTotals)}</div>`; } catch(e) { console.error('[ContentSplit]', e); }
@@ -1585,11 +1544,14 @@ function render() {
 <script src="posts.js"></script>
 <script src="evidence.js"></script>
 <script src="kpi.js"></script>
+<script src="reach-reporting.js"></script>
 <script src="kpi-ui.js"></script>
 <script src="trend-chart.js"></script>
 <script src="benchmark-public.js"></script>
 <script src="field-recon.js"></script>
 <script src="forecast-view.js"></script>
+<script src="bench-score.js"></script>
+<script src="content-library.js"></script>
 <script src="briefing-ui.js"></script>
 </body>
 </html>
