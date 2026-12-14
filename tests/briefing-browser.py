@@ -30,9 +30,24 @@ with sync_playwright() as runner:
         page.get_by_label("Publication date").fill("2026-11-30")
         page.get_by_label("Post name").fill("Mobile sample")
         page.get_by_label("Reactions",exact=True).fill("0")
+        page.locator("[name=firstDay]").check()
         page.get_by_role("button",name="Save post").click()
         assert "Mobile sample · Text · impressions — · reactions 0" in page.locator("#postsHistory").inner_text()
         assert page.evaluate("localStorage.length")==0
+        csv=page.locator("#postCsv")
+        header=b"date,name,type,window,impressions,reactions,poll_votes\n"
+        def upload_csv(data):
+            csv.set_input_files({"name":"selected.csv","mimeType":"text/csv","buffer":header+data})
+        upload_csv(b"2026-11-22,Imported sample,Poll,first_24h,0,,5")
+        page.get_by_text("Imported 1 first-day records",exact=False).wait_for()
+        before=page.locator("#postsHistory").inner_text()
+        assert "Imported sample" in before
+        upload_csv(b"2026-11-22,Ignore me,Poll,first_24h,0,,5\n2026-11-21,Invalid window,Poll,lifetime,100,,")
+        page.get_by_text("Import failed.",exact=False).wait_for()
+        assert page.locator("#postsHistory").inner_text()==before
+        page.get_by_role("button",name="Daily Pulse",exact=True).click()
+        assert page.locator("#briefPanel h2").all_text_contents()[:3]==["What changed","What drove the change","What to try next"]
+        assert page.locator("#briefPanel h2").last.bounding_box()["y"] < page.locator("#briefPanel figure").bounding_box()["y"]
         assert external==[]
         page.get_by_role("button",name="Connect read-only channel").click()
         page.get_by_role("button",name="Retry Google connection").wait_for()
@@ -74,6 +89,7 @@ with sync_playwright() as runner:
     page.get_by_label("Post name").fill("Channel A synthetic")
     page.get_by_label("Post type").select_option("Poll")
     page.get_by_label("Poll votes").fill("0")
+    page.locator("[name=firstDay]").check()
     page.get_by_role("button",name="Save post").click()
     with page.expect_download() as event:
         page.get_by_role("button",name="Backup",exact=False).click()

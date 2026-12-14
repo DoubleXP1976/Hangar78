@@ -64,3 +64,21 @@ postForm.onsubmit=event=>{
     status.textContent=connected?"Post saved for this channel.":"Demo post saved for this session.";
   }catch{status.textContent="Could not save the post in this browser.";}
 };
+document.getElementById("postCsv").onchange=async event=>{
+  const input=event.target,file=input.files[0],epoch=state.sessionEpoch,id=state.channelInfo?.id;
+  input.value="";
+  if(!file)return;
+  const status=document.getElementById("postsStatus");
+  try{
+    if(file.size>1024*1024)throw Error("CSV exceeds 1 MiB.");
+    const text=await file.text();
+    if(epoch!==state.sessionEpoch||id!==state.channelInfo?.id)return;
+    const imported=parsePostCsv(text,postForm.elements.date.max,H78G05);
+    const merged=new Map((id?(state.posts||[]):demoPosts).map(p=>[H78G05.postKey(p),p]));
+    for(const post of imported)merged.set(H78G05.postKey(post),post);
+    const posts=[...merged.values()];
+    if(!H78G05.validPosts(posts))throw Error("Combined records exceed the allowed size.");
+    if(id){saveBundle({...state,posts});state.posts=posts;}else demoPosts=posts;
+    drawPosts();status.textContent="Imported "+imported.length+" first-day records"+(id?" for this channel.":" into this demo session.");
+  }catch(error){if(epoch===state.sessionEpoch&&id===state.channelInfo?.id)status.textContent="Import failed. "+error.message;}
+};

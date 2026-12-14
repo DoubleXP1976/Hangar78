@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-briefing.2</title>
+<title>HANGAR 78 Analytics Tracker — G.05-briefing.3</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -209,7 +209,7 @@
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.05-briefing.2</span>
+        <span class="version-badge" id="versionBadge">G.05-briefing.3</span>
         <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Version G.04 · Live API<br>Development briefing</div></div>
       </div>
       <div class="sub" id="pullCount">Channel briefing</div>
@@ -228,7 +228,7 @@
   </nav>
   <div id="source"></div><main id="briefPanel"></main>
   <section id="posts" hidden>
-    <h1>Community Posts</h1><p>Record each post’s first 24 hours from Studio. Leave unavailable counts blank.</p>
+    <h1>Community Posts</h1><p>Optional: track selected polls or announcements to compare their first-day response. The public YouTube Data API does not provide these Studio post impressions or poll votes. Enter counts measured for the first 24 hours only. Leave unavailable counts blank.</p>
     <label>Compare through <input type="date" id="postsEnd" required></label>
     <div id="postsSummary"></div>
     <form id="postsForm"><h2>Record a post</h2>
@@ -238,8 +238,9 @@
       <label>Impressions <input type="number" min="0" name="impressions"></label>
       <label>Reactions <input type="number" min="0" name="reactions"></label>
       <label>Poll votes <input type="number" min="0" name="votes" disabled></label>
+      <label><span><input type="checkbox" name="firstDay" required> Counts cover the first 24 hours after publication.</span></label>
       <button>Save post</button><small>Saving the same date, name and type updates its counts.</small>
-    </form><p id="postsStatus" role="status"></p><h2>Recorded posts</h2><div id="postsHistory"></div>
+    </form><details><summary>Import selected posts from CSV</summary><p>Use this app’s template. Enter first-24-hour counts only; leave unknown counts blank. Matching date, name and type updates the existing entry.</p><a download href="./posts-template.csv">Download example CSV</a><label>Import CSV <input id="postCsv" type="file" accept=".csv,text/csv"></label></details><p id="postsStatus" role="status"></p><h2>Recorded posts</h2><div id="postsHistory"></div>
   </section>
   <section id="earn" hidden><form id="earnForm" hidden><h2>Record Studio Earn totals</h2>
   <label>As of <input type="date" name="date" required></label>
@@ -324,7 +325,7 @@
 <script src="./g05-analytics.js"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-briefing.2";
+const APP_VERSION = "G.05-briefing.3";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -338,7 +339,7 @@ const STORAGE_KEY = "hangar78-g05-dev-pulls-v1";
 const LIFETIME_KEY = "hangar78-g05-dev-lifetime-v1";
 const RECENT28_KEY = "hangar78-g05-dev-recent28-v1";
 const QUARTER_PLANS_KEY = "hangar78-g05-dev-quarterplans-v1";
-const BUNDLE_KEY = "hangar78-g05-dev-posts-bundle-v1";
+const BUNDLE_KEY = "hangar78-g05-dev-evidence-bundle-v1";
 const DERIVED_METRICS_APPROVED = false;
 
 let state = {
@@ -658,8 +659,8 @@ async function fetchPeriodTotals(start, end) {
 }
 
 async function fetchDailySeries(start, end) {
-  const rep = await queryAnalytics({ ids: 'channel==MINE', startDate: start, endDate: end, metrics: 'views,engagedViews,estimatedMinutesWatched', dimensions: 'day', sort: 'day' });
-  return rowsToObjects(rep).map(r => ({ date: r.day, views: r.views, engagedViews: r.engagedViews, watchTimeHours: r.estimatedMinutesWatched==null?null:r.estimatedMinutesWatched/60 }));
+  const rep = await queryAnalytics({ ids: 'channel==MINE', startDate: start, endDate: end, metrics: 'views,engagedViews,estimatedMinutesWatched,subscribersGained,subscribersLost', dimensions: 'day', sort: 'day' });
+  return rowsToObjects(rep).map(r => ({ date: r.day, views: r.views, engagedViews: r.engagedViews, subscribersGained:r.subscribersGained, subscribersLost:r.subscribersLost, watchTimeHours: r.estimatedMinutesWatched==null?null:r.estimatedMinutesWatched/60 }));
 }
 
 async function fetchTopVideosWithSplit(start,end) {
@@ -1572,7 +1573,9 @@ function render() {
 }
 </script>
 <script src="briefing.js"></script>
+<script src="posts-csv.js"></script>
 <script src="posts.js"></script>
+<script src="evidence.js"></script>
 <script src="briefing-ui.js"></script>
 </body>
 </html>
