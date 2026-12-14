@@ -1,0 +1,140 @@
+/* Manga Edition. Motion comes from the page composition, not flashing charts. */
+.seed-command.manga-edition{
+ --ink:#090e1c;--paper:#f5f0e0;--paper-shade:#dedecf;--panel-ink:#172442;--signal:#df304a;--beam:#67c9f9;
+ --bench-plate:#14233d;--bench-edge:#536d95;--bench-cyan:#a0e6ff;--bench-amber:#ffdb95;--bench-muted:#bfd1e8;
+ background:
+   linear-gradient(145deg,transparent 54%,#2a3b721b 54% 68%,transparent 68%),
+   radial-gradient(ellipse at 82% 7%,#203d6a 0,transparent 58rem),
+   #0a1226;
+}
+.manga-edition #mainContainer{--hero-panel:"01";--station-mark:#c9223c}
+.manga-edition #mainContainer:has([data-view="weekly"][aria-pressed="true"]){--hero-panel:"02";--station-mark:#bb285d}
+.manga-edition #mainContainer:has([data-view="posts"][aria-pressed="true"]){--hero-panel:"03";--station-mark:#174ebd}
+.manga-edition #mainContainer:has([data-view="earn"][aria-pressed="true"]){--hero-panel:"04";--station-mark:#b74625}
+.manga-edition #mainContainer:has([data-view="details"][aria-pressed="true"]){--hero-panel:"05";--station-mark:#2447a7}
+.manga-edition #mainContainer:has([data-view="competitor"][aria-pressed="true"]){--hero-panel:"06";--station-mark:#a52c4a}
+.seed-command.manga-edition .header{
+ background:linear-gradient(110deg,#faf6e9 0%,#f0ecdd 80%,#dedfe3 80%);
+ border-bottom:4px solid #0a1020;box-shadow:0 3px 0 #7892b8,0 8px 25px #020611a6
+}
+.manga-edition .command-serial span{color:#253b62}
+.manga-edition .command-serial b{border-left:0;background:#142442;color:#fff4de;padding:.43rem .82rem;transform:skewX(-7deg);box-shadow:3px 3px 0 #e74859}
+.seed-command.manga-edition .brand .logo{border:2px solid #141d34;border-left:4px solid #df304a;border-radius:3px;box-shadow:2px 2px 0 #7785a2}
+.seed-command.manga-edition #briefNav{
+ background:linear-gradient(150deg,#f7f1de,#e5e4da);
+ border:3px solid #0a1021;border-radius:2px;
+ box-shadow:inset 0 0 0 1px #fffeef,3px 4px 0 #8095b740
+}
+.manga-edition .command-nav-label{display:block;padding:.45rem .53rem;background:#142442;color:#f4eddd;letter-spacing:.13em;border-left:4px solid #d8324a;margin:0 0 .22rem}
+.seed-command.manga-edition #briefNav button{color:#132347;background:#f8f3e7;border:1px solid #8791a3;border-radius:1px;min-height:45px;padding:.45rem .52rem}
+.seed-command.manga-edition #briefNav button span{background:#dce6f5;color:#14274c;border-color:#8f9ebc;border-radius:1px;font-weight:850}
+.seed-command.manga-edition #briefNav button:hover{background:#dcecff;border-color:#1f54a6}
+.seed-command.manga-edition #briefNav button[aria-pressed=true]{background:#14273f;color:#fbf7e9;border-color:#14273f;box-shadow:inset 4px 0 0 #ff5760}
+.seed-command.manga-edition #briefNav button[aria-pressed=true] span{background:#c9223c;color:#fff;border-color:#ff7787}
+.seed-command.manga-edition :focus-visible{outline-color:#93e9ff}
+.seed-command.manga-edition #briefNav :focus-visible{outline-color:#214b9c;outline-offset:2px}
+.seed-command.manga-edition .bench-toolbar #source{border-radius:1px;border-color:#7597c1;background:#142541;color:#d7e9ff}
+.seed-command.manga-edition .bench-toolbar #source::before{border-radius:0;transform:rotate(45deg);background:#8ee9ff}
+.seed-command.manga-edition .bench-toolbar #signInBtn{border:2px solid #101d34;border-radius:1px;background:#f6edda;color:#132033;min-height:44px;box-shadow:2px 2px 0 #739ac2}
+
+/* Inked splash panel. Screentone is confined to the decorative artwork area. */
+.seed-command.manga-edition .runner-hero{
+ position:relative;isolation:isolate;min-height:clamp(190px,24vw,298px);
+ margin:0 3px 1.05rem 0;padding:clamp(19px,4vw,45px);border:3px solid #070e1b;border-radius:2px;overflow:hidden;
+ background:radial-gradient(ellipse at 87% 44%,#4066aa,#1b3868 34%,#0d1c38 70%);
+ box-shadow:0 0 0 1px #7894bb,4px 5px 0 #060c1d
+}
+.seed-command.manga-edition .runner-hero::before{
+ content:var(--hero-panel,"01");position:absolute;z-index:-2;inset:0;
+ mask-image:none;
+ background:radial-gradient(circle,#07122559 22%,transparent 27%) right top/5px 5px,
+   repeating-conic-gradient(from 10deg at 88% 48%,#08142542 0 1.1deg,transparent 1.2deg 5deg);
+ color:#f0f4ff37;text-align:right;padding:.02em .24em 0 0;
+ font:900 italic clamp(6.5rem,21vw,19rem)/1 system-ui,sans-serif;letter-spacing:-.10em;pointer-events:none
+}
+.seed-command.manga-edition .runner-hero::after{
+ content:"";position:absolute;z-index:-1;inset:0 auto 0 0;width:100%;height:100%;
+ background:
+  linear-gradient(107deg,#f8f3e6 0 51%,#b5c9e7 51% 52%,#111c35 52% 53%,#eb4c60 53% 53.8%,#0c1831 53.8% 54.4%,transparent 54.4%) left/100% 100%,
+  repeating-linear-gradient(164deg,transparent 0 11px,#c0e1ff19 11px 12px,transparent 12px 19px);
+ pointer-events:none
+}
+.seed-command.manga-edition .runner-hero>div{z-index:2;max-width:51%;min-width:0}
+.seed-command.manga-edition .runner-hero .bench-kicker{
+ display:inline-block;margin:0 0 .8rem;padding:.35rem .58rem;border-left:4px solid #1b2848;
+ background:var(--station-mark,#c9223c);color:#fffdf6;letter-spacing:.085em;text-wrap:balance;
+ transform:skewX(-4deg);box-shadow:2px 3px 0 #1122443f
+}
+.seed-command.manga-edition .runner-hero h1{
+ color:#111c32;line-height:.94;letter-spacing:-.055em;font-weight:950;
+ font-size:clamp(2.05rem,6.1vw,5.5rem);text-shadow:2px 2px 0 #fdfbf5;
+ text-wrap:balance;overflow-wrap:normal
+}
+.seed-command.manga-edition .runner-hero img{
+ z-index:0;width:min(58%,730px);height:123%;opacity:1;mask-image:none;inset:auto 1.7% -20% auto;
+ object-fit:contain;object-position:right bottom;filter:drop-shadow(4px 6px 0 #03091580) drop-shadow(0 0 16px #a3dbff63)
+}
+
+/* Gutters and chapter panels. Backgrounds on plots and tables stay untextured. */
+.seed-command.manga-edition .run-strip{gap:clamp(6px,1.8vw,16px);margin:1.05rem 3px 1.25rem 0}
+.seed-command.manga-edition .run-strip section{
+ color:#15223d;background:linear-gradient(133deg,#fbf4e2 0 87%,#e5dccc 87%);
+ border:2px solid #091122;border-top:4px solid #4471b0;border-radius:2px;
+ box-shadow:3px 3px 0 #060c1d;padding:.60rem clamp(.38rem,1.4vw,.9rem)
+}
+.seed-command.manga-edition .run-strip section:nth-child(2){border-top-color:#1887b3}
+.seed-command.manga-edition .run-strip section:nth-child(3){border-top-color:#d63850}
+.seed-command.manga-edition .run-strip span{color:#243555;font-weight:780;line-height:1.25}
+.seed-command.manga-edition .run-strip strong{color:#132546;font-size:clamp(1.08rem,3.75vw,2.55rem);letter-spacing:-.06em}
+.seed-command.manga-edition :is(.bench-chart,.score-board,.bench-decision,#fieldRecon,.earn-board,.stats-read,#statsCompetitor .competitor-manual,#statsCompetitor #fieldReconCompetitor){
+ border-radius:2px;border:2px solid #6d87ae;border-top:4px solid #a6dcf5;
+ background:linear-gradient(145deg,#182947,#101e36 85%);box-shadow:4px 5px 0 #070e1d;
+ margin-right:3px;padding:clamp(11px,2vw,22px)
+}
+.seed-command.manga-edition .bench-chart-header h2,.seed-command.manga-edition .earn-board h2,.seed-command.manga-edition #statsCompetitor h2{
+ font-weight:850;letter-spacing:-.031em;line-height:1.1
+}
+.seed-command.manga-edition .bench-chart .bench-kicker,.seed-command.manga-edition .earn-board>.bench-kicker,
+.seed-command.manga-edition #statsCompetitor .bench-kicker,.seed-command.manga-edition .stats-read>.bench-kicker{
+ display:table;background:#f4e9d4;color:#172644;padding:.29rem .49rem;border-left:4px solid #dc4b60;margin:0 0 .42rem;
+ letter-spacing:.12em
+}
+.seed-command.manga-edition .plot-axis line{stroke:#485f83}
+.seed-command.manga-edition .bench-freshness{color:#cfdef0}
+.seed-command.manga-edition .bench-key.is-prior::before{border-bottom-color:#ffdb95}
+.seed-command.manga-edition .formats section,.seed-command.manga-edition .inventory-grid .inventory-card,.seed-command.manga-edition .bench-owner-card{
+ border-radius:2px;box-shadow:3px 4px 0 #050c1d;background:#182c4b
+}
+.seed-command.manga-edition .bench-owner-card{border:2px solid #ffbc74}
+.seed-command.manga-edition .bench-owner-profile{border-bottom:1px solid #526e9c;margin-bottom:.8rem}
+.seed-command.manga-edition .inventory-cover{border-bottom:3px solid #030a18}
+.seed-command.manga-edition .inventory-format{border-radius:1px;font-weight:850}
+.seed-command.manga-edition .h78-report-chart article,.seed-command.manga-edition .h78-match,.seed-command.manga-edition #statsCompetitor .compare-col{border-radius:2px}
+.seed-command.manga-edition #statsCompetitor .h78-compare-btn:hover,.seed-command.manga-edition #statsCompetitor #compareBtn:hover{color:#132548;background:#f8eddb;border-color:#f8eddb}
+.seed-command.manga-edition .bench-owner-metrics>div{border-radius:1px;border-top:2px solid #83a0c5}
+.seed-command.manga-edition .earn-meter span{filter:saturate(1.02)}
+
+/* A separate inset composition on smaller displays, with no art over body text. */
+@media(max-width:1039px){
+ .seed-command.manga-edition .runner-hero{min-height:clamp(155px,29vw,242px)}
+ .seed-command.manga-edition .command-nav-label{margin-bottom:.14rem}
+}
+@media(max-width:680px){
+ .seed-command.manga-edition .header{background:#f5efe0}
+ .seed-command.manga-edition #briefNav button{min-height:44px;font-size:.77rem}
+ .seed-command.manga-edition .runner-hero{min-height:clamp(137px,36vw,193px);padding:clamp(12px,4vw,28px)}
+ .seed-command.manga-edition .runner-hero::after{
+  background:linear-gradient(109deg,#f8f3e6 0 55%,#afc7e8 55% 56%,#182644 56% 57%,#ed6374 57% 58%,transparent 58%)
+ }
+ .seed-command.manga-edition .runner-hero>div{max-width:56%}
+ .seed-command.manga-edition .runner-hero h1{font-size:clamp(1.58rem,7.2vw,2.75rem)}
+ .seed-command.manga-edition .runner-hero .bench-kicker{font-size:.53rem;padding:.32rem .36rem;margin:0 0 .48rem;letter-spacing:.058em}
+ .seed-command.manga-edition .runner-hero img{width:55%;height:107%;inset:auto -1.2% -8% auto}
+ .seed-command.manga-edition .run-strip{gap:5px}
+ .seed-command.manga-edition .run-strip span{font-size:.67rem}
+}
+@media(max-width:359px){
+ .seed-command.manga-edition .runner-hero h1{font-size:1.48rem}
+ .seed-command.manga-edition .runner-hero .bench-kicker{font-size:.47rem}
+}
+@media(prefers-reduced-motion:reduce){.manga-edition *{scroll-behavior:auto!important}}

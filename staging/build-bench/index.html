@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-build-bench.9</title>
+<title>HANGAR 78 Analytics Tracker — G.05-build-bench.10</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -203,8 +203,9 @@
 <link rel="stylesheet" href="compare.css?r=9">
 <link rel="stylesheet" href="forecast-view.css?r=9">
 <link rel="stylesheet" href="seed-command.css?r=9">
+<link rel="stylesheet" href="manga-panels.css?r=10">
 </head>
-<body class="seed-command">
+<body class="seed-command manga-edition">
 
 <div class="header">
   <div class="brand">
@@ -212,19 +213,19 @@
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.05-build-bench.9</span>
-        <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Build Bench R9 · Command Deck<br>Development briefing</div></div>
+        <span class="version-badge" id="versionBadge">G.05-build-bench.10</span>
+        <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Build Bench R10 · Manga Edition<br>Development briefing</div></div>
       </div>
       <div class="sub" id="pullCount">Channel briefing</div>
     </div>
   </div>
-  <div class="command-serial" aria-hidden="true"><span>H78 / 09</span><b>COMMAND DECK</b></div>
+  <div class="command-serial" aria-hidden="true"><span>VOL. 01 / 10</span><b>MANGA EDITION</b></div>
   <div id="headerActions" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
 </div>
 
 <div class="container" id="mainContainer">
   <nav id="briefNav" aria-label="Dashboard stations">
-    <span class="command-nav-label" aria-hidden="true">Flight stations</span>
+    <span class="command-nav-label" aria-hidden="true">Chapter index</span>
     <button data-view="daily" onclick="changeView('daily')"><span aria-hidden="true">01</span>Daily Pulse</button>
     <button data-view="weekly" onclick="changeView('weekly')"><span aria-hidden="true">02</span>Weekly Debrief</button>
     <button data-view="posts" onclick="changeView('posts')"><span aria-hidden="true">03</span>My Content</button>
@@ -336,7 +337,7 @@
 <script src="./g05-analytics.js?r=9"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-build-bench.9";
+const APP_VERSION = "G.05-build-bench.10";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
