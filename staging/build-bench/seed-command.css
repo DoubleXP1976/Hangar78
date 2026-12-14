@@ -1,0 +1,98 @@
+/* H78 Command Deck: original SEED-inspired graphics. Keep behavior in existing modules. */
+.seed-command{
+ --bench-plate:#101d34;--bench-ink:#f1f6ff;--bench-muted:#b2c5de;--bench-cyan:#9ee6ff;--bench-amber:#ffdb95;--bench-edge:#426084;
+ --cmd-bg:#080f21;--cmd-deep:#0c1629;--cmd-raised:#172b4c;--cmd-line:#425f89;--cmd-white:#e6effc;--cmd-cyan:#9ae2fc;--cmd-red:#fe6478;
+ background:radial-gradient(ellipse at 78% 0%,#1a3768 0%,transparent 53rem),linear-gradient(158deg,#0a1428 0%,#080f21 68%);
+ min-height:100dvh;color:var(--bench-ink);font-family:system-ui,"Segoe UI",sans-serif;letter-spacing:.005em
+}
+.seed-command *{box-sizing:border-box}
+.seed-command a{color:#b3ecff;text-underline-offset:3px}
+.seed-command .header{min-height:74px;background:linear-gradient(100deg,#f5f8fc,#e4edfa 60%,#c4d7ed);color:#12274b;border:0;border-bottom:3px solid #658bb9;padding:12px max(20px,calc((100vw - 1390px)/2 + 20px));box-shadow:0 5px 25px #050a20aa;gap:15px}
+.seed-command .brand{gap:12px;min-width:0}
+.seed-command .brand .logo{border:1px solid #2a4775;border-left:3px solid var(--cmd-red);border-radius:7px;background:#152c51;color:#ecf6ff;box-shadow:0 4px 10px #24436a36;font-size:1rem;min-width:40px}
+.seed-command .brand .title{color:#10264a;font-weight:880;letter-spacing:.085em;font-size:clamp(1rem,2vw,1.24rem);overflow-wrap:anywhere}
+.seed-command .brand .sub{color:#385678;font-size:.76rem;letter-spacing:.065em}
+.seed-command .version-badge{background:#d1e1f4;color:#243f66;border:1px solid #a5bddb;font-size:.62rem}
+.command-serial{margin-left:auto;display:flex;gap:.55rem;align-items:center;font:.71rem/1.3 ui-monospace,monospace;letter-spacing:.17em;white-space:nowrap}
+.command-serial span{color:#355d89}.command-serial b{padding:5px 9px;border-left:2px solid #b82c49;color:#152b4f}
+.seed-command .container{max-width:1390px;padding:clamp(12px,2.8vw,32px);margin-inline:auto}
+.seed-command #briefNav{padding:.62rem;background:linear-gradient(145deg,#1c3053,#111d35);border:1px solid #4d6e9a;border-top:3px solid #b8d0ec;border-radius:12px;gap:5px;margin:0}
+.command-nav-label{grid-column:1/-1;font:750 .69rem ui-monospace,monospace;letter-spacing:.15em;color:#bcd6f4;padding:.55rem .52rem .45rem;text-transform:uppercase}
+.seed-command #briefNav button{background:#14243f;border:1px solid transparent;border-radius:7px;min-height:46px;color:#deebfc;font-weight:650;min-width:0;padding:6px 8px;gap:.52rem;transition:background-color .16s,border-color .16s}
+.seed-command #briefNav button span{background:#0f203d;border:1px solid #36587f;border-radius:4px;color:#98dfff;padding:4px}
+.seed-command #briefNav button:hover{border-color:#789acf;background:#273e65}
+.seed-command #briefNav button[aria-pressed=true]{color:#fff;background:linear-gradient(103deg,#304a76,#1e385e);border-color:#6e9bcc;box-shadow:inset 3px 0 0 var(--cmd-red)}
+.seed-command #briefNav button[aria-pressed=true] span{background:#cfe2f9;color:#142b4d;border-color:#d0e7ff}
+.seed-command .bench-toolbar{min-height:42px;padding:2px .22rem;margin:4px 0 .8rem;flex-wrap:wrap}
+.seed-command .bench-toolbar #source{color:#c0d9f5;font:.72rem/1.3 ui-monospace,monospace;background:#121f36;border:1px solid #3c5a80;padding:5px 8px;border-radius:5px}
+.seed-command .bench-toolbar #source::before{content:"";display:inline-block;width:6px;height:6px;margin-right:7px;border-radius:12px;background:#89def8;vertical-align:1px}
+.seed-command .bench-toolbar #signInBtn{background:#dceafa;color:#192e53;border:1px solid #b1cbea;border-radius:7px;font-weight:750;min-height:42px;padding:.45rem .7rem}
+.seed-command .runner-hero{position:relative;isolation:isolate;min-height:clamp(145px,16vw,212px);margin:0 0 .95rem;padding:clamp(17px,4vw,38px);border:1px solid #8eafd3;border-top:5px solid #dceafa;border-left:1px solid #8eafd3;border-radius:9px;background:linear-gradient(112deg,#1e365e,#132647 72%);clip-path:none;overflow:hidden;box-shadow:0 16px 38px #0207147d}
+.seed-command .runner-hero::after{content:"";position:absolute;left:0;bottom:0;width:29%;height:3px;background:linear-gradient(90deg,#ee526c 0 35%,#f6d38d 35% 58%,#8bd8f6 58% 100%);z-index:2}
+.seed-command .runner-hero>div{position:relative;z-index:1;max-width:61%}
+.seed-command .runner-hero .bench-kicker{color:#c9eaff;font-size:clamp(.63rem,1.1vw,.83rem);margin-bottom:.48rem}
+.seed-command .runner-hero h1{font-size:clamp(1.8rem,4.6vw,4.05rem);color:#f8fbff;letter-spacing:-.047em;font-weight:850;line-height:1.05;text-shadow:0 3px 12px #07132e}
+.seed-command .runner-hero img{position:absolute;inset:auto 0 -4px auto;width:min(58%,565px);max-width:none;height:100%;object-position:right bottom;object-fit:cover;filter:none;z-index:0;pointer-events:none}
+.seed-command h2,.seed-command h3{letter-spacing:-.018em;color:#f1f6ff}
+.seed-command .run-strip{gap:.65rem;margin:.8rem 0 1.1rem}
+.seed-command .run-strip section,.seed-command .formats section{border:1px solid var(--cmd-line);border-top:3px solid #a4bbd8;border-radius:8px;background:linear-gradient(160deg,#21375a,#12233f);padding:.67rem clamp(.47rem,1.5vw,1rem);min-width:0;overflow-wrap:anywhere}
+.seed-command .run-strip section:nth-child(2),.seed-command .formats section:nth-child(2){border-top-color:#8cdfef}
+.seed-command .run-strip section:nth-child(3),.seed-command .formats section:nth-child(3){border-top-color:#e8687c}
+.seed-command .run-strip span{color:#c5d5ee;font-size:.77rem}
+.seed-command .run-strip strong{font-family:ui-monospace,monospace;font-size:clamp(1rem,3.4vw,2rem);color:#f3f7ff;font-variant-numeric:tabular-nums}
+.seed-command .bench-chart,.seed-command .score-board,.seed-command .bench-decision,.seed-command #fieldRecon,.seed-command .earn-board,.seed-command .stats-read,.seed-command #statsCompetitor .competitor-manual,.seed-command #statsCompetitor #fieldReconCompetitor{background:linear-gradient(145deg,#182b4a,#101e36 70%);border:1px solid #4b678c;border-top:3px solid #87d9f2;border-radius:10px;box-shadow:0 10px 25px #040b1d48}
+.seed-command .bench-chart::after{color:#9fc2e8;right:9px;bottom:4px}
+.seed-command .bench-kicker{color:#ffdc9d}
+.seed-command .plot-axis line{stroke:#3d587e}
+.seed-command #briefPanel button,.seed-command #earn button,.seed-command #posts .inventory-action,.seed-command #posts .inventory-filter,.seed-command #statsCompetitor button,.seed-command #statsComparePanel button,.seed-command #details button{color:#e5f1ff;background:#233c63;border:1px solid #6b91bc;border-radius:6px;font-weight:650}
+.seed-command #briefPanel button:hover,.seed-command #earn button:hover,.seed-command #posts .inventory-action:hover,.seed-command #statsCompetitor button:hover{background:#34537f;border-color:#c9e3ff}
+.seed-command #briefPanel .bench-metrics [aria-pressed=true],.seed-command #earn button[aria-pressed=true],.seed-command #posts .inventory-filter[aria-pressed=true],.seed-command #statsComparePanel button[aria-pressed=true],.seed-command #briefPanel .h78-chart-toggles [aria-pressed=true]{background:#cce8ff;color:#142e52;border-color:#c4e9ff}
+.seed-command #statsCompetitor #compareBtn,.seed-command #statsCompetitor .h78-compare-btn{background:#cce8ff;color:#182e50;border-color:#c4e9ff}
+.seed-command .bench-decision li,.seed-command .recon-feature,.seed-command .stats-readout-grid article,.seed-command .stat-compare,.seed-command .inventory-grid .inventory-card,.seed-command .earn-capture,.seed-command .earn-quick,.seed-command .earn-month,.seed-command .earn-quick-card,.seed-command .h78-report-chart article{background:linear-gradient(160deg,#233b60,#142642);border-color:#537098;border-radius:7px}
+.seed-command .inventory-grid .inventory-card{border-top-color:#bcdafa}
+.seed-command .inventory-card-body dl>div,.seed-command .inventory-retention,.seed-command .earn-actual-activity,.seed-command .earn-actual-values>div,.seed-command .score-badge,.seed-command #statsCompetitor .h78-match,.seed-command #statsCompetitor .compare-col{background:#132641;border-color:#4c7198}
+.seed-command .formats b,.seed-command .inventory-date,.seed-command .bench-coverage,.seed-command .earn-note{color:#d4e4f8}
+.seed-command summary{cursor:pointer}
+.seed-command :focus-visible{outline:3px solid #b7eaff;outline-offset:3px}
+.seed-command .header :focus-visible{outline-color:#255183}
+.seed-command #details #detailHint{color:#bdd1eb}
+@media(min-width:1040px){
+ .seed-command #mainContainer{display:grid;grid-template-columns:176px minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 clamp(17px,2.8vw,34px)}
+ .seed-command #mainContainer> :not(#briefNav){grid-column:2;min-width:0}
+ .seed-command #briefNav{grid-column:1;grid-row:1/span 2;align-self:start;grid-template-columns:minmax(0,1fr);position:sticky;top:16px}
+ .seed-command .bench-toolbar{margin-top:0}
+}
+@media(max-width:1039px){
+ .seed-command #briefNav{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .seed-command .runner-hero{min-height:155px}
+}
+@media(max-width:680px){
+ .seed-command #briefNav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .seed-command #briefNav button{font-size:.78rem;gap:.36rem;padding:5px}
+ .seed-command .command-serial{display:none}
+ .seed-command .header{min-height:62px;padding:9px 12px}
+ .seed-command .runner-hero{min-height:134px}
+ .seed-command .runner-hero>div{max-width:68%}
+ .seed-command .runner-hero img{width:57%;object-fit:cover;opacity:.83}
+ .seed-command .run-strip{gap:.4rem}
+ .seed-command .run-strip span{font-size:.69rem}
+}
+@media(max-width:470px){
+ .seed-command #briefNav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .seed-command .bench-toolbar #source{font-size:.63rem}
+ .seed-command .bench-toolbar #signInBtn{min-height:36px;font-size:.72rem}
+ .seed-command .runner-hero .bench-kicker{letter-spacing:.09em}
+}
+@media(max-width:359px){
+ .seed-command .bench-toolbar{gap:.5rem}
+ .seed-command .runner-hero{min-height:116px}
+ .seed-command .runner-hero>div{max-width:76%}
+}
+@media(prefers-reduced-motion:reduce){.seed-command #briefNav button{transition:none}}
+@media(min-width:1040px){
+ .seed-command #mainContainer{grid-template-columns:188px minmax(0,1fr)}
+ .seed-command .runner-hero img{object-fit:contain}
+}
+@media(max-width:680px){
+ .seed-command .runner-hero img{mask-image:linear-gradient(90deg,transparent,#000 25%);width:58%;opacity:.91}
+}

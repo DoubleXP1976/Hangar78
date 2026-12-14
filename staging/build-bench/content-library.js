@@ -2,7 +2,7 @@
 const ContentLibrary=(()=>{
   let activeRequest=0, selected="all", sort="recent";
   window.addEventListener("h78-session-ended",()=>{selected="all";sort="recent";});
-  const head='<header class="runner-hero"><div><p class="bench-kicker">HANGAR 78 · BUILD BENCH / 03</p><h1>My Content</h1></div><img src="runner-panel.svg" alt="" width="275" height="90"></header>';
+  const head='<header class="runner-hero"><div><p class="bench-kicker">HANGAR 78 · BUILD BENCH / 03</p><h1>My Content</h1></div><img src="seed-command.svg?r=8" alt="" width="275" height="90"></header>';
   function thumbnail(item,id){
     const preset=item?.snippet?.thumbnails;
     for(const option of ["maxres","standard","high","medium","default"]){

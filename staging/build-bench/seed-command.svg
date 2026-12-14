@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="240" viewBox="0 0 560 240" fill="none">
+ <defs>
+  <linearGradient id="bay" x1="51" y1="120" x2="540" y2="120" gradientUnits="userSpaceOnUse"><stop stop-color="#184274" stop-opacity="0"/><stop offset=".47" stop-color="#234b7d"/><stop offset="1" stop-color="#111e3b"/></linearGradient>
+  <linearGradient id="armor" x1="151" y1="42" x2="382" y2="219" gradientUnits="userSpaceOnUse"><stop stop-color="#fffefa"/><stop offset=".55" stop-color="#dbe6f4"/><stop offset="1" stop-color="#829ab9"/></linearGradient>
+  <linearGradient id="fins" x1="269" y1="77" x2="480" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#c68b37"/><stop offset=".44" stop-color="#fff7cf"/><stop offset="1" stop-color="#f3c86e"/></linearGradient>
+  <linearGradient id="wing" x1="328" y1="49" x2="510" y2="220" gradientUnits="userSpaceOnUse"><stop stop-color="#75a8dd"/><stop offset="1" stop-color="#1d3663"/></linearGradient>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#7bb8ef" stroke-opacity=".16"/></pattern>
+  <pattern id="stripes" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(34)"><path d="M0 0V10" stroke="#c2dfff" stroke-width="4" stroke-opacity=".20"/></pattern>
+ </defs>
+ <path d="M150 0h410v240H36L74 196V110z" fill="url(#bay)"/>
+ <path d="M150 0h410v240H36L74 196V110z" fill="url(#grid)"/>
+ <path d="M177 23h327l29 26v156l-17 17H129l-20-20v-90z" stroke="#98c1ec" opacity=".38"/>
+ <path d="M188 30h302l34 28v130m-391 5 14 16h327M117 108v66m378 47h21l17-17v-24" stroke="#bde5ff" stroke-opacity=".59"/>
+ <circle cx="346" cy="118" r="93" stroke="#8fd7fa" stroke-opacity=".23" stroke-dasharray="2 6"/>
+ <circle cx="346" cy="118" r="76" stroke="#83cff8" stroke-opacity=".36"/>
+ <path d="M346 18v22m0 175v14m-115-111h16m193 0h32" stroke="#bde5ff" stroke-opacity=".55"/>
+ <path d="m409 145 51-84 69-39-36 58-16 35 63-30-21 40-66 55 78 24-99 27-78-20-44 29H146l-7-36 69-48 42-14 60 51z" fill="#101a31" stroke="#0a1428" stroke-width="7"/>
+ <path d="m405 140 58-77 63-38-37 58-17 38 64-31-24 38-63 55 65 22-87 19-77-21-46 37h-69l65-63z" fill="url(#wing)" stroke="#9cc5ed" stroke-width="1.2"/>
+ <path d="m445 123 37-46 22-15-14 27-32 44zm-13 32 62-32-25 22-45 33z" fill="#bed7f6" fill-opacity=".52"/>
+ <path d="m407 171 43 13 58 21-83 16-72-22 24-21z" fill="url(#armor)" stroke="#121e39" stroke-width="2.6"/>
+ <path d="m163 196 51-35 40-12 57 48-22 27-45 16h-90z" fill="url(#armor)" stroke="#142345" stroke-width="3"/>
+ <path d="m154 207 53-24 55 15-6 19-34 23h-73z" fill="#263f72"/>
+ <path d="m164 208 47-19 39 12-36 16z" fill="#3875b1"/>
+ <path d="m277 165 74 32 40-17 20 24-71 36h-91l23-31z" fill="#142b53" stroke="#0b172c" stroke-width="3"/>
+ <path d="m280 181 51 26 30 4-18 29h-71l21-29z" fill="#4e90c5"/>
+ <path d="m336 205 17 7-8 23h-22z" fill="#da566d"/>
+ <path d="m274 63 32-26 43-5 49 20 13 27-4 39-18 37-28 21-17 17-42-9-37-35-7-45z" fill="url(#armor)" stroke="#09172d" stroke-width="4" stroke-linejoin="round"/>
+ <path d="m278 82 22-40 31-7-24 36zm116-25 13 25-10 30-18 4 6-28z" fill="#789abe" opacity=".72"/>
+ <path d="m257 103 18 15 23 7 20 22 32 1 28-17 29-17-2 18-21 28-22 18-17 17-35-8-34-24-13-20z" fill="#b5cee9" stroke="#14284a" stroke-width="2"/>
+ <path d="m273 100 37 5 23-15 28 7 24-4-8 29-23 14-37-3-17-13-27-8z" fill="#11213b" stroke="#284f7c" stroke-width="2"/>
+ <path d="m286 105 30 5-4 6-17-3zm50 9 28-12 11-2-7 8-22 10z" fill="#88fbff" stroke="#60d9f5" stroke-width="2"/>
+ <path d="m270 126 12-4 19 20 16 5-3 21-19-11zm85 20 25-17 11 9-25 26-16 1z" fill="#f5f8ff"/>
+ <path d="m315 153 33-7 6 8-12 21-28-2-11-12z" fill="#223a60" stroke="#15304b" stroke-width="2"/>
+ <path d="m319 168 23 2-5 21-17-3-11-6z" fill="#df5466" stroke="#7c3448" stroke-width="2"/>
+ <path d="m259 95 29-10 43-3 31 1 36-8-10 16-30 11-30-8-31 5z" fill="#f3f5f6" stroke="#2e5179" stroke-width="1.7"/>
+ <path d="m223 42 66 33 36 5 37-13 115-41-40 33-73 39-33-2-31 4-38-24z" fill="url(#fins)" stroke="#192745" stroke-width="2.4" stroke-linejoin="round"/>
+ <path d="m328 51 14-16 10 9-5 35-20 14-12-18z" fill="#db5364" stroke="#5e3049" stroke-width="2"/>
+ <path d="m334 50 8-8-2 31-10 10-6-8z" fill="#ff9ba0"/>
+ <path d="m287 136 13 15m-16-11 10 14m70-5 12-11" stroke="#234771" stroke-width="1.6"/>
+ <path d="M38 224h92l-1 5H35zm482-209h27l-3 4h-27z" fill="#f4b96d"/>
+ <path d="M137 224h39l-3 5h-39zm358-1h47v6h-47z" fill="url(#stripes)"/>
+ <g fill="#c5e6fc" font-size="8" letter-spacing="2.4" font-family="monospace" font-weight="700"><text x="157" y="54">H78 / AEROSPACE</text><text x="481" y="155">07</text></g>
+</svg>
