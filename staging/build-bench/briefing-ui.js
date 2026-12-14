@@ -1,7 +1,7 @@
 "use strict";
 const el=id=>document.getElementById(id);
 let report=Briefing.fixture(), view="daily", loadError="", formatError="", trendMetric="views";
-let rolling=null,rollingKey="",statsKey="";
+let rolling=null,rollingKey="",revenueBaseline=null,revenueKey="";
 function changeView(next){
   if(view!==next){curveRead=null;++curveGeneration;}
   view=next;
@@ -12,19 +12,10 @@ function changeView(next){
   el("details").hidden=!toolsView;
   el("details").dataset.station=view;
   el("detailsTitle").textContent=view==="competitor"?"Competitors":"Stats";
-  el("detailHint").textContent=view==="competitor"?"Connect first to look up public channels by handle.":"Connect your channel to use date filters, traffic details, snapshots and backups.";
+  el("detailHint").textContent=view==="competitor"?"Connect first to look up public channels by handle.":"Connect your channel to compare recent periods, traffic sources, and videos.";
   el("earn").hidden=view!=="earn";
   drawBrief();
   if(view==="competitor")FieldRecon.mount(el("statsCompetitor"),true);
-}
-function toggleStatsTools(button){
-  const tools=el("details"),show=button.getAttribute("aria-expanded")!=="true";
-  button.setAttribute("aria-expanded",String(show));tools.dataset.tools=show?"open":"closed";
-  button.textContent=show?"Hide lifetime reports & snapshot tools":"Open lifetime reports & snapshot tools";
-  if(show&&state.channelInfo&&!state.lifetime){
-    const key=state.sessionEpoch+"|"+state.channelInfo.id;
-    if(statsKey!==key&&!state.busy){statsKey=key;void refreshLifetime();}
-  }
 }
 function drawBrief(){
   const panel=el("briefPanel"), weekly=view==="weekly";
@@ -35,7 +26,7 @@ function drawBrief(){
     panel.innerHTML='<header class="runner-hero"><div><p class="bench-kicker">HANGAR 78 · BUILD BENCH / 04</p><h1>Growth &amp; Earn</h1></div><img src="runner-panel.svg" alt="" width="275" height="90"></header>';
     el("earnForm").hidden=!state.channelInfo;
     el("earnHistory").textContent=(state.earn||[]).map(e=>e.date+" · "+number(e.hours)+" qualified hours · "+number(e.shorts)+" qualified Shorts views · "+number(e.subs)+" subscribers").reverse().join("\n")||"No Studio Earn entries recorded.";
-    H78Earn.render({mount:el("earnBench"),state,report,rolling,allowDerived:DERIVED_METRICS_APPROVED});void loadEarnRolling();return;
+    H78Earn.render({mount:el("earnBench"),state,report,rolling,revenueBaseline,allowDerived:DERIVED_METRICS_APPROVED});void loadEarnRolling();void loadEarnViews();return;
   }
   if(view==="details"){void H78Stats.mount(el("statsComparePanel"));return;}
   if(view==="competitor")return;
@@ -123,11 +114,43 @@ async function loadEarnRolling(){
     const rows=rowsToObjects(await queryAnalytics({startDate,endDate:asOf,metrics:"estimatedMinutesWatched"}));
     if(!sessionActive(epoch,id)||rollingKey!==key||rows.length!==1||!Number.isFinite(rows[0].estimatedMinutesWatched))return;
     rolling={total:rows[0].estimatedMinutesWatched/60,asOf};
-    if(view==="earn")H78Earn.render({mount:el("earnBench"),state,report,rolling,allowDerived:DERIVED_METRICS_APPROVED});
+    if(view==="earn")H78Earn.render({mount:el("earnBench"),state,report,rolling,revenueBaseline,allowDerived:DERIVED_METRICS_APPROVED});
   }catch{}
 }
+async function loadEarnViews(){
+  const epoch=state.sessionEpoch,id=state.channelInfo?.id,observedEnd=report&&Briefing.summarize(report,false)?.end;
+  if(!id||!observedEnd||!sessionActive(epoch,id))return;
+  const key=epoch+"|"+id+"|"+observedEnd;
+  if(revenueKey===key)return;
+  revenueKey=key;
+  let end=observedEnd,start=H78G05.shift(end,-29);
+  const active=()=>sessionActive(epoch,id)&&revenueKey===key;
+  const paint=next=>{
+    if(!active())return;
+    revenueBaseline=next;
+    if(view==="earn"){
+      const mount=el("earnBench");
+      if(typeof H78Earn.updateRevenueBaseline==="function")H78Earn.updateRevenueBaseline({mount,state,revenueBaseline});
+      else H78Earn.render({mount,state,report,rolling,revenueBaseline,allowDerived:DERIVED_METRICS_APPROVED});
+    }
+  };
+  paint({start,end,status:"loading"});
+  try{
+    const yesterday=H78G05.period(1).end;
+    const probeStart=H78G05.shift(yesterday,-13);
+    const probe=await queryAnalytics({startDate:probeStart,endDate:yesterday,dimensions:"day",sort:"day",metrics:"views,engagedViews"}).catch(()=>null);
+    if(!active())return;
+    const latest=rowsToObjects(probe).filter(r=>typeof r.day==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(r.day)&&r.day>=probeStart&&r.day<=yesterday&&Number.isFinite(r.views)&&r.views>=0).map(r=>r.day).sort().at(-1);
+    if(latest){end=latest;start=H78G05.shift(end,-29);}
+    const rows=rowsToObjects(await queryAnalytics({startDate:start,endDate:end,metrics:"views,engagedViews"}));
+    const r=rows.length===1?rows[0]:{};
+    const views=Number.isFinite(r.views)&&r.views>=0?r.views:null;
+    const engagedViews=Number.isFinite(r.engagedViews)&&r.engagedViews>=0?r.engagedViews:null;
+    paint({start,end,views,engagedViews,status:views!==null||engagedViews!==null?"reported":"unavailable"});
+  }catch{paint({start,end,status:"unavailable"});}
+}
 function resetBrief(){
-  clearKpis();H78Stats.reset();rolling=null;rollingKey="";statsKey="";el("fieldReconCompetitor")?.remove();
+  clearKpis();H78Stats.reset();rolling=null;rollingKey="";revenueBaseline=null;revenueKey="";el("fieldReconCompetitor")?.remove();
   window.dispatchEvent(new Event("h78-session-ended"));
   ++briefRequest;report=Briefing.fixture();loadError="";formatError="";state.earn=[];state.posts=[];resetPostForm();
   el("earnForm").reset();el("earnHistory").textContent="";el("channelNameLabel").textContent="HANGAR 78";el("logoContainer").textContent="78";el("pullCount").textContent="Channel briefing";changeView("daily");

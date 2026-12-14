@@ -49,3 +49,11 @@
 .earn-quick-card b{display:block;color:#94eadf;font-size:1.35rem;overflow-wrap:anywhere}
 @media(max-width:690px){.earn-milestone-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:360px){.earn-quick-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.earn-quick-card{padding:6px 4px}.earn-quick-card b{font-size:.98rem}.earn-quick-card strong{font-size:.7rem}}
+
+/* Read-only reported activity is deliberately distinct from illustration inputs. */
+.earn-actual-activity{margin:8px 0 12px;padding:10px 12px;background:#18272d;border:1px solid #5a7883;border-inline-start:3px solid #8caeb8;min-width:0}
+.earn-actual-activity h3{margin:0 0 4px}
+.earn-actual-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.earn-actual-values>div{padding:6px 8px;background:#132128;border:1px solid #385763;min-width:0}
+.earn-actual-values dt{color:#c5dce1;font-size:.78rem}
+.earn-actual-values dd{margin:0;color:#d9eef0;font-size:clamp(.96rem,3vw,1.4rem);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

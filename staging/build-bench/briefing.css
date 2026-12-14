@@ -118,3 +118,14 @@ body{background:repeating-linear-gradient(90deg,#131d2d 0 1px,transparent 1px 64
 .stat-compare h3{margin:0 0 5px;font-size:1rem}.stat-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;font-size:.83rem;gap:2px 6px}.stat-line strong{color:#d7e6fb}.stat-line meter{grid-column:1/-1;width:100%;height:.65em;accent-color:#72d9f1}.stat-line:last-child meter{accent-color:#e6b36a}.stat-line meter::-webkit-meter-optimum-value{background:#72d9f1}.stat-line:last-child meter::-webkit-meter-optimum-value{background:#e6b36a}
 .stats-table{overflow-x:auto;margin:8px 0}.stats-table table th,.stats-table table td{text-align:left;white-space:normal;padding:6px 8px}.stats-table tbody th{min-width:105px}
 .inventory-retention{margin-top:12px;padding:10px;background:#10223b;border:1px solid #5787ad;border-top:3px solid #72d9f1}.inventory-retention h3{margin:0 0 8px;color:#e9f4ff}.inventory-retention p{font-size:.85rem;margin:7px 0}.inventory-retention button{margin:3px}.inventory-retention svg{max-width:100%}
+
+/* Live readout: show observable performance instead of an empty grade. */
+.kpi-signals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.kpi-signal{min-width:0;background:#203654;border:1px solid #527aa4;padding:10px;display:grid;align-content:start;gap:4px}
+.kpi-signal>span{font-size:.9rem;font-weight:700}.kpi-signal>strong{font:800 clamp(1rem,3.25vw,1.9rem)/1.2 ui-monospace,monospace;overflow-wrap:anywhere}
+.kpi-signal>b{justify-self:start;padding:2px 6px;background:#2c4764;border:1px solid #6885a5;border-radius:3px;font-size:.8rem}
+.kpi-signal>b[data-signal=up]{color:#b0f4dd;border-color:#6fbcaa;background:#173e40}
+.kpi-signal>b[data-signal=down]{color:#ffd681;border-color:#bb9252;background:#493b31}
+.bench-grade-help fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;min-width:0}
+.bench-grade-help label{display:grid;gap:4px}.bench-grade-help input{min-width:0;width:100%}
+@media(max-width:700px){.kpi-signals{grid-template-columns:repeat(2,minmax(0,1fr))}}

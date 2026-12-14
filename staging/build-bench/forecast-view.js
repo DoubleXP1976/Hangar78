@@ -128,6 +128,46 @@ const H78Earn=(()=>{
   function validOwner(state){
     return state?.isSignedIn&&H.channelOK(state.channelInfo?.id)?state.channelInfo.id:null;
   }
+  function reportedActivity(baseline,today,owner){
+    if(!owner)return {status:"signed-out"};
+    if(!baseline||baseline.status==="loading")return {status:"loading"};
+    if(baseline.channelId!=null&&baseline.channelId!==owner)return {status:"unavailable"};
+    if(baseline.status!=null&&baseline.status!=="reported")return {status:"unavailable"};
+    const {start,end}=baseline;
+    if(!statusDay(start)||!statusDay(end)||!statusDay(today)||end>=today||dayGap(end,start)!==29)return {status:"unavailable"};
+    const views=Number.isSafeInteger(baseline.views)&&good(baseline.views)?baseline.views:null;
+    const engagedViews=Number.isSafeInteger(baseline.engagedViews)&&good(baseline.engagedViews)?baseline.engagedViews:null;
+    return views===null&&engagedViews===null?{status:"unavailable"}:{status:"reported",start,end,views,engagedViews};
+  }
+  function updateRevenueBaseline({mount,state,revenueBaseline,asOf}){
+    const panel=mount?.querySelector("[data-earn-actual-activity]");
+    const owner=validOwner(state);
+    if(!panel||panel.dataset.earnActivityOwner!==(owner||""))return;
+    const today=statusDay(asOf)?asOf:H.pacificToday();
+    const a=reportedActivity(revenueBaseline,today,owner);
+    panel.replaceChildren();
+    node(panel,"h3","Actual YouTube Analytics activity");
+    if(a.status==="signed-out"){
+      note(panel,"Connect your channel to see its latest 30 completed reporting days.");
+      return;
+    }
+    if(a.status==="loading"){
+      note(panel,"Loading the latest 30 completed reporting days…");
+      return;
+    }
+    if(a.status==="unavailable"){
+      note(panel,"YouTube did not return a usable 30-day reading. This does not mean zero activity.");
+      return;
+    }
+    note(panel,a.start+" to "+a.end+" · 30 completed reporting days · Pacific time · YouTube Analytics");
+    const values=node(panel,"dl","","earn-actual-values");
+    for(const [label,val] of [["Total views",a.views],["Engaged views",a.engagedViews]]){
+      const valHost=node(values,"div");
+      node(valHost,"dt",label);
+      node(valHost,"dd",val===null?"Not reported":fmt(val));
+    }
+    note(panel,"Channel-wide counts, not Studio Earn qualified counts. They are displayed for reference only and do not populate or change the revenue examples below.");
+  }
   function storageKey(owner){return owner?H.key("hangar78-build-bench-earn-planning-v2",owner):null;}
   function retained(owner){
     try {const k=storageKey(owner);return k?coerce(JSON.parse(localStorage.getItem(k))):empty();}catch{return empty();}
@@ -143,7 +183,7 @@ const H78Earn=(()=>{
     const days=dayGap(deadline,today)+1;
     return "Needs "+fmt(Math.max(0,target-current)*7/days)+" "+unit+"/week through "+deadline;
   }
-  function render({mount,state,report,rolling,asOf,allowDerived=false,capture}){
+  function render({mount,state,report,rolling,asOf,allowDerived=false,capture,revenueBaseline}){
     if(!mount)return;
     const owner=validOwner(state), today=statusDay(asOf)?asOf:H.pacificToday();
     const waiting=owner&&!report?"Loading authenticated Analytics…":"";
@@ -281,6 +321,11 @@ const H78Earn=(()=>{
     }
     drawQuarter();
     const revenue=section(mount,"03 / WHAT-IF","Revenue scenarios");
+    const actual=node(revenue,"section","","earn-actual-activity");
+    actual.setAttribute("data-earn-actual-activity","");
+    actual.dataset.earnActivityOwner=owner||"";
+    actual.setAttribute("aria-live","polite");
+    updateRevenueBaseline({mount,state,revenueBaseline,asOf:today});
     const quick=node(revenue,"div","","earn-quick");
     node(quick,"h3","Quick 30-day illustration");
     note(quick,"Starts with an arbitrary example: 10,000 views and three round assumed RPMs. These numbers are not channel data, niche rates, predictions, or payouts.");
@@ -354,6 +399,6 @@ const H78Earn=(()=>{
     const info=node(revenue,"p","","earn-note");link(info,"YouTube: how RPM is calculated",moneyPage);
     note(revenue,"Plans, quarter targets and RPM assumptions stay in this browser for the connected channel and are not included in snapshot backups. No account or revenue permissions are requested.");
   }
-  return {quickIllustration,thresholds,latestEarn,weeklyPace,revenueInputs,scenarioVolumes,scenarioResult,coerce,effectiveQuarter,monthEnds,gapPace,render};
+  return {updateRevenueBaseline,reportedActivity,quickIllustration,thresholds,latestEarn,weeklyPace,revenueInputs,scenarioVolumes,scenarioResult,coerce,effectiveQuarter,monthEnds,gapPace,render};
 })();
 if(typeof module!=="undefined")module.exports=H78Earn;

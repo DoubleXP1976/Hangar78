@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HANGAR 78 Analytics Tracker — G.05-build-bench.3</title>
+<title>HANGAR 78 Analytics Tracker — G.05-build-bench.4</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -199,8 +199,9 @@
   .compare-grade-row:last-child { border-bottom:none; }
   .compare-mini-grade { font-weight:800; font-size:16px; width:26px; text-align:center; }
 </style>
-<link rel="stylesheet" href="briefing.css?r=3">
-<link rel="stylesheet" href="forecast-view.css?r=3">
+<link rel="stylesheet" href="briefing.css?r=4">
+<link rel="stylesheet" href="compare.css?r=4">
+<link rel="stylesheet" href="forecast-view.css?r=4">
 </head>
 <body>
 
@@ -210,7 +211,7 @@
     <div>
       <div class="title-row">
         <span class="title" id="channelNameLabel">HANGAR 78</span>
-        <span class="version-badge" id="versionBadge">G.05-build-bench.3</span>
+        <span class="version-badge" id="versionBadge">G.05-build-bench.4</span>
         <div class="info-btn">ⓘ<div class="info-tooltip" id="versionTooltip">HANGAR 78 Analytics Tracker<br>Version G.04 · Live API<br>Development briefing</div></div>
       </div>
       <div class="sub" id="pullCount">Channel briefing</div>
@@ -255,7 +256,7 @@
   <label>Subscribers <input type="number" name="subs" min="0" required></label>
   <button>Save dated entry</button></form><p id="earnHistory"></p></section>
 
-  <section id="details" hidden><p class="bench-kicker">REFERENCE STATION</p><h1 id="detailsTitle">Stats</h1><p id="detailHint">Connect your channel to use date filters, traffic details, snapshots and backups.</p><section id="statsDiagnostic"><p class="bench-kicker">H78 / PERFORMANCE BRIEF</p><h2>What changed on your channel</h2><div id="statsComparePanel"></div></section><button type="button" class="btn" id="statsLegacyToggle" aria-expanded="false" onclick="toggleStatsTools(this)">Open lifetime reports &amp; snapshot tools</button><nav id="statsNavigation" aria-label="Stats sections"><a href="#statsLifetime">Lifetime</a><a href="#statsSnapshots">New snapshot</a><a href="#dashboardArea">Saved stats &amp; traffic</a></nav><div id="appContent" style="display:none; flex-direction:column; gap:20px;">
+  <section id="details" hidden><p class="bench-kicker">REFERENCE STATION</p><h1 id="detailsTitle">Stats</h1><p id="detailHint">Connect your channel to compare recent periods, traffic sources, and videos.</p><section id="statsDiagnostic"><p class="bench-kicker">H78 / PERFORMANCE BRIEF</p><h2>What changed on your channel</h2><div id="statsComparePanel"></div></section><div id="appContent" style="display:none; flex-direction:column; gap:20px;">
     <div class="card lifetime-card" id="statsLifetime">
       <div class="sectiontitle" style="display:flex;align-items:center;gap:6px;justify-content:space-between;">
         <span>🏆 Lifetime / All-Time Baseline</span>
@@ -302,7 +303,7 @@
       <div style="font-size:11px; color:#c98aa8; margin-bottom:4px;">Look up any public channel by @handle for a side-by-side comparison. Only public data is available for other channels — no private analytics, CTR, or retention.</div>
       <div class="compare-search-row">
         <input type="text" id="competitorHandleInput" aria-label="Public YouTube channel" placeholder="@handle or YouTube channel URL" onkeydown="if(event.key==='Enter'&&!document.getElementById('compareBtn').disabled)runCompetitorComparison()">
-        <button class="btn primary" onclick="runCompetitorComparison()" id="compareBtn">Compare</button>
+        <button class="btn primary h78-compare-btn" onclick="runCompetitorComparison()" id="compareBtn">Compare</button>
         <button class="btn" onclick="resetCompetitorComparison()" id="compareResetBtn" style="display:none;">↺ Reset</button>
       </div>
       <div id="compareStatus" class="status"></div>
@@ -327,7 +328,7 @@
 <script src="./g05-analytics.js"></script>
 <script>
 // ================= VERSION =================
-const APP_VERSION = "G.05-build-bench.3";
+const APP_VERSION = "G.05-build-bench.4";
 
 // ================= CONFIG =================
 const CLIENT_ID = "755304224313-osq8jaqlq04t29n7fmqdfcg0evhb5t7p.apps.googleusercontent.com";
@@ -839,6 +840,7 @@ async function resolveChannelByHandle(handle) {
     return {
       id: ch.id, handle: id ? '' : '@'+clean, title: ch.snippet.title, thumbnail: ch.snippet.thumbnails?.default?.url,
       publishedAt: ch.snippet.publishedAt,
+      country: /^[A-Z]{2}$/.test(ch.snippet.country??"")?ch.snippet.country:null,
       subscriberCount: ch.statistics.hiddenSubscriberCount ? null : parseInt(ch.statistics.subscriberCount, 10),
       viewCount: parseInt(ch.statistics.viewCount, 10), videoCount: parseInt(ch.statistics.videoCount, 10),
       uploadsPlaylistId: ch.contentDetails?.relatedPlaylists?.uploads,
@@ -930,6 +932,7 @@ function renderCompetitorComparison() {
     const rows=chan.recent28.videos.map(v=>`<li><strong>${escape(v.title)}</strong><br>${escape(v.date.slice(0,10))} · ${fmt(v.views)} public views at lookup</li>`).join('');
     return `<div class="compare-col ${cls}">
       <div class="compare-channel-head">${thumb?`<img src="${escape(thumb)}" alt="">`:''}<div><div class="cname">${escape(chan.title)}</div><div class="chandle">${escape(chan.handle||'')}</div></div></div>
+      ${cls==="theirs"?`<div class="compare-stat-row"><span>Declared channel country</span><span>${chan.country==="US"?"United States":chan.country==="JP"?"Japan":escape(chan.country||"Not declared")}</span></div>`: ''}
       <div class="compare-stat-row"><span>Public subscribers</span><span>${chan.subscriberCount==null?'Hidden':fmt(chan.subscriberCount)}</span></div>
       <div class="compare-stat-row"><span>Lifetime public views</span><span>${fmt(chan.viewCount)}</span></div>
       <div class="compare-stat-row"><span>Public videos</span><span>${fmt(chan.videoCount)}</span></div>
@@ -937,23 +940,8 @@ function renderCompetitorComparison() {
       ${chan.recent28.incomplete?'<p>Coverage may be incomplete.</p>':''}
       ${rows?`<ul>${rows}</ul>`:'<p>No public videos returned for this window.</p>'}</details></div>`;
   }
-  const escape=H78G05.escapeHTML;
-  const pairs=HangarBenchmark.agePairs(mine.recent28,theirs.recent28);
-  const verified=pairs.filter(({a})=>a.kind==="Live replay");
-  const rows=pairs.map(({a,b})=>`<tr><td>${escape(a.kind)}</td><td><a href="https://www.youtube.com/watch?v=${escape(a.id)}" target="_blank" rel="noopener noreferrer">${escape(a.title||a.id)}</a><br>${fmt(a.ageDays)} days · ${fmt(a.views)} views</td><td><a href="https://www.youtube.com/watch?v=${escape(b.id)}" target="_blank" rel="noopener noreferrer">${escape(b.title||b.id)}</a><br>${fmt(b.ageDays)} days · ${fmt(b.views)} views</td></tr>`).join('');
-  const advice=verified.length>=3
-    ?"Start with the verified replay pairs. Look for a clearer build promise in the strongest titles and thumbnails, then test one change on your next stream. Public view counts don’t show what drove clicks or watch time."
-    :verified.length
-      ?"Use the replay matches as examples, not a verdict. Collect at least three verified replay pairs before changing your stream strategy."
-      :pairs.length
-        ?"Use the titles as research leads only. These pairs can mix Shorts and edited uploads; don’t treat the view gap as a format or packaging result."
-        :"No comparable public pairs returned. Try a more active channel or compare again after recent videos have had a week to gather views.";
-  el.innerHTML=`<div class="compare-grid">${col('mine',mine)}${col('theirs',theirs)}</div>
-    <section aria-label="Age-matched public comparison"><h3>Compare videos at similar ages</h3>
-    <p><strong>What I’d do next:</strong> ${advice}</p>
-    ${rows?`<div style="overflow-x:auto"><table><thead><tr><th>Format</th><th>${escape(mine.title||'Your channel')}</th><th>${escape(theirs.title||'Compared channel')}</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
-    <p>One match per video, within 3 days of age, for videos aged 7–27 days. Non-replays remain unclassified. These are lifetime public views at lookup, not historical totals at an exact day.</p></section>
-    <p class="not-available">Public counts at lookup, not views earned during the last 28 days. Uploads can mix formats. Other channels’ CTR, retention and watch time are private.</p>`;
+  el.innerHTML=`<div class="compare-grid">${col('mine',mine)}${col('theirs',theirs)}</div>`;
+  HangarCompareView.render(el,{...mine.recent28,title:mine.title},{...theirs.recent28,title:theirs.title},{replace:false});
 }
 
 function channelAgeLabel(publishedAt) {
@@ -1562,21 +1550,22 @@ function render() {
   }
 }
 </script>
-<script src="coverage-api.js?r=3"></script>
-<script src="briefing.js?r=3"></script>
-<script src="posts-csv.js?r=3"></script>
-<script src="posts.js?r=3"></script>
-<script src="evidence.js?r=3"></script>
-<script src="kpi.js?r=3"></script>
-<script src="reach-reporting.js?r=3"></script>
-<script src="kpi-ui.js?r=3"></script>
-<script src="trend-chart.js?r=3"></script>
-<script src="benchmark-public.js?r=3"></script>
-<script src="field-recon.js?r=3"></script>
-<script src="forecast-view.js?r=3"></script>
-<script src="bench-score.js?r=3"></script>
-<script src="content-library.js?r=3"></script>
-<script src="stats-diagnostic.js?r=3"></script>
-<script src="briefing-ui.js?r=3"></script>
+<script src="coverage-api.js?r=4"></script>
+<script src="briefing.js?r=4"></script>
+<script src="posts-csv.js?r=4"></script>
+<script src="posts.js?r=4"></script>
+<script src="evidence.js?r=4"></script>
+<script src="kpi.js?r=4"></script>
+<script src="reach-reporting.js?r=4"></script>
+<script src="kpi-ui.js?r=4"></script>
+<script src="trend-chart.js?r=4"></script>
+<script src="benchmark-public.js?r=4"></script>
+<script src="compare-view.js?r=4"></script>
+<script src="field-recon.js?r=4"></script>
+<script src="forecast-view.js?r=4"></script>
+<script src="bench-score.js?r=4"></script>
+<script src="content-library.js?r=4"></script>
+<script src="stats-diagnostic.js?r=4"></script>
+<script src="briefing-ui.js?r=4"></script>
 </body>
 </html>

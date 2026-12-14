@@ -1,0 +1,22 @@
+/* Hangar 78 public comparison station */
+#statsCompetitor,#fieldReconCompetitor,.h78-match{border:1px solid #524334;border-radius:13px;background:#161719;color:#f3eee7;min-width:0}
+#statsCompetitor,#fieldReconCompetitor,.h78-match{padding:clamp(12px,2vw,20px)}
+#statsCompetitor button,#fieldReconCompetitor button,.h78-compare-btn{min-height:42px;padding:8px 14px;border:1px solid #e39b52;border-radius:7px;background:#f3a85f;color:#1c1208;font-weight:750;cursor:pointer}
+#statsCompetitor button:hover,#fieldReconCompetitor button:hover,.h78-compare-btn:hover{background:#ffbe83}
+#statsCompetitor button:disabled,#fieldReconCompetitor button:disabled,.h78-compare-btn:disabled{opacity:.65;cursor:wait}
+#statsCompetitor button:focus-visible,#fieldReconCompetitor button:focus-visible,.h78-compare-btn:focus-visible,.h78-match a:focus-visible{outline:2px solid #ffbd7d;outline-offset:3px}
+#statsCompetitor .compare-search-row input{min-width:0;max-width:100%;border-color:#7e6c5b}
+#statsCompetitor .compare-col{background:#242629;border:1px solid #66523d;border-top:3px solid #e4a56d;border-radius:9px;padding:14px;min-width:0}
+#statsCompetitor .compare-col.theirs{border-top-color:#96acba}
+#statsCompetitor .compare-channel-head img{border-radius:50%;border:1px solid #82705e;background:#17181a}
+#statsCompetitor .compare-channel-head,#statsCompetitor .compare-col li,.h78-peer-list,.h78-match{overflow-wrap:anywhere}
+.h78-peer-list{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.h78-peer-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px;background:#232427;border:1px solid #5b5045;border-radius:8px}
+.h78-peer-list li a{font-weight:700;color:#ffd4aa}
+.h78-match{margin-top:15px}.h78-match h3,.h78-match h4{margin:10px 0;color:#ffe5cc}
+.h78-pair-list{display:grid;gap:8px}.h78-pair-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.h78-pair-side{border:1px solid #6e6258;border-radius:8px;padding:9px;background:#25272a;min-width:0}
+.h78-pair-side[data-lead=true]{border-color:#f3a85f;background:#34271c}
+.h78-pair-side strong,.h78-pair-side a{display:block}.h78-pair-side a{color:#ffd4aa}.h78-pair-side small{display:block;color:#d9cfc4}
+.h78-lead{display:inline-block;margin-top:5px;color:#1b1209;background:#f3a85f;border-radius:4px;padding:2px 6px;font-weight:700;font-size:.78rem}
+.h78-compare-note{color:#d9cfc4;font-size:.9rem;margin:10px 0 0}
